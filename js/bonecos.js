@@ -156,8 +156,9 @@ const BONECOS = (() => {
   };
 })();
 
-function bonecoSvg(slug) {
-  const b = BONECOS[slug];
+const bonecoSvg = (slug) => desenharBoneco(BONECOS[slug]);
+
+function desenharBoneco(b) {
   const linha = (pts) => {
     const n = pts.split(' ');
     let d = '';

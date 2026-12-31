@@ -647,6 +647,11 @@ function renderEvolucao(el, screen) {
   </div>`));
 
   /* ---------- constância ---------- */
+  let cal;
+  const trocarMes = () => { const novo = blocoCalendario(trocarMes); cal.replaceWith(novo); cal = novo; };
+  cal = blocoCalendario(trocarMes);
+  scroll.appendChild(cal);
+
   const semanas = treinosPorSemana(8);
   const meta = metaSemanal();
   const teto = Math.max(meta, ...semanas.map((x) => x.dias));
@@ -664,27 +669,12 @@ function renderEvolucao(el, screen) {
 
   /* ---------- séries por grupo muscular na semana ---------- */
   const porGrupo = seriesPorGrupo(inicioDaSemana());
-  scroll.appendChild(h('<div class="section-title">Séries por grupo nesta semana</div>'));
+  scroll.appendChild(h('<div class="section-title">Músculos nesta semana</div>'));
   if (!porGrupo.length) {
     scroll.appendChild(h('<div class="hint" style="padding-bottom:12px">Nenhum treino registrado nesta semana ainda.</div>'));
   } else {
-    scroll.appendChild(h(`<div class="hint" style="padding-bottom:10px">Só séries válidas. A faixa de ${SERIES_MIN} a ${SERIES_MAX} séries semanais por grupo é a referência mais citada para hipertrofia.</div>`));
-    const caixa = h('<div class="grupos"></div>');
-    const max = Math.max(SERIES_MAX, ...porGrupo.map((g) => g.series));
-    porGrupo.forEach((g) => {
-      const nivel = g.series < SERIES_MIN ? 'baixo' : (g.series > SERIES_MAX ? 'alto' : 'ok');
-      const rotulo = { baixo: 'abaixo da faixa', ok: 'na faixa', alto: 'acima da faixa' }[nivel];
-      caixa.appendChild(h(`<div class="grupo-row">
-        <div class="grupo-nome">${esc(g.grupo)}<i>${g.frequencia}× na semana</i></div>
-        <div class="grupo-barra">
-          <i style="width:${(g.series / max) * 100}%" class="${nivel}"></i>
-          <u style="left:${(SERIES_MIN / max) * 100}%"></u>
-          <u style="left:${(SERIES_MAX / max) * 100}%"></u>
-        </div>
-        <div class="grupo-n ${nivel}" title="${rotulo}">${g.series}</div>
-      </div>`));
-    });
-    scroll.appendChild(caixa);
+    scroll.appendChild(blocoCorpo(porGrupo));
+    scroll.appendChild(h(`<div class="hint">Séries válidas por músculo. A cor fica cheia a partir de ${SERIES_MIN}; de ${SERIES_MIN} a ${SERIES_MAX} por semana é a referência mais citada para hipertrofia.</div>`));
   }
 
   /* ---------- volume por treino ----------
@@ -804,6 +794,9 @@ function renderAjustes(el, screen) {
     promptSheet('Descanso padrão (min)', String(S.settings.restDefault), '1', (v) => {
       S.settings.restDefault = Number(String(v).replace(',', '.')) || 1; saveNow(); screen.refresh();
     }), 'Preenche o descanso de cada série nova'));
+  scroll.appendChild(row('Perguntar o esforço', S.settings.esforco ? 'ligado' : 'desligado', () => {
+    S.settings.esforco = !S.settings.esforco; haptic(); saveNow(); screen.refresh();
+  }, 'Quantas repetições ainda sobravam em cada série'));
   scroll.appendChild(row('Peso corporal', S.settings.bodyweight + ' kg', () =>
     promptSheet('Peso corporal (kg)', String(S.settings.bodyweight),
       '75', (v) => {
@@ -1918,7 +1911,7 @@ function finishFlow(screen) {
   });
 }
 
-function salvarTreinoEAbrir() {
+function salvarTreinoEAbrir(sozinho) {
   const s = finishSession();
   DIA_SEL = Date.now();
   REST = null;
@@ -1927,8 +1920,9 @@ function salvarTreinoEAbrir() {
   cloudEnviarEmSegundoPlano();
   setTimeout(() => {
     irParaAba('hoje');
-    if (s) openSessionDetail(s.id);
-    setTimeout(lembrarBackup, 900);
+    if (!s) return;
+    /* encerrado por tempo não tem festa: a pessoa já foi embora faz horas */
+    if (sozinho) { openSessionDetail(s.id); setTimeout(lembrarBackup, 900); } else telaResumo(s.id);
   }, 160);
 }
 
@@ -1945,7 +1939,7 @@ function encerrarTreinoPorTempo() {
     return true;
   }
   const dia = fmtDate(inicioDoTreino(a));
-  salvarTreinoEAbrir();
+  salvarTreinoEAbrir(true);
   toast(dia === 'Hoje' ? 'Treino encerrado automaticamente após 2h' : 'Treino encerrado e salvo no dia dele: ' + dia);
   return true;
 }
@@ -2064,6 +2058,15 @@ function openExercise(workoutId, uid, inSession) {
       scroll.appendChild(barra);
     }
 
+    /* e o que tentar hoje. Com tudo feito a sugestão já não serve para nada */
+    const sug = sugerirCarga(e);
+    if (sug && !e.sets.filter(ehValida).every((st) => st.done)) {
+      /* a sessão pode ter começado depois que esta tela foi montada */
+      const atual = (S.active && S.active.workoutId === workoutId && S.active.exercises.find((x) => x.uid === uid)) || e;
+      scroll.appendChild(cartaoSugestao(atual, sug, () => screen.refresh(),
+        () => ajustarProgressao(e, w.color, () => screen.refresh())));
+    }
+
     /* cabeçalho das colunas */
     scroll.appendChild(h(`<div class="sets-head">
       <div class="sp"></div><div class="h peso">Peso</div><div class="h reps">Reps</div><div class="h">Descanso</div><div class="sp-end"></div>
@@ -2072,6 +2075,7 @@ function openExercise(workoutId, uid, inSession) {
     /* séries */
     let nValida = 0;
     const camposPeso = [];
+    const ultimaFeita = e.sets.filter((x) => x.done && ehValida(x)).pop();
     e.sets.forEach((st, i) => {
       const tipo = tipoSet(st);
       const valida = tipo === 'v';
@@ -2128,6 +2132,7 @@ function openExercise(workoutId, uid, inSession) {
           if (!live && !S.active) iniciarAoAnotar(workoutId);
           const marcado = alvoSet();
           marcado.done = !marcado.done;
+          if (!marcado.done) delete marcado.rir;
           haptic(); save();
           if (marcado.done) {
             if (valida) checarRecorde(e, marcado);
@@ -2142,7 +2147,7 @@ function openExercise(workoutId, uid, inSession) {
         tipo: () => escolherTipo(st, () => { save(); screen.refresh(); }),
         menu: () => actionSheet(valida ? 'Série ' + nValida : infoTipo(tipo).nome, [
           { label: 'Tipo da série', icon: 'repeat', onClick: () => escolherTipo(st, () => { save(); screen.refresh(); }) },
-          { label: 'Duplicar série', icon: 'copy', onClick: () => { e.sets.splice(i + 1, 0, { ...st, done: false }); save(); screen.refresh(); } },
+          { label: 'Duplicar série', icon: 'copy', onClick: () => { e.sets.splice(i + 1, 0, { ...st, done: false, rir: undefined }); save(); screen.refresh(); } },
           { label: 'Repetir da última vez', icon: 'upload', onClick: () => {
             if (!ref) { toast('Sem histórico para esta série'); return; }
             st.peso = ref.peso; st.reps = ref.reps; save(); screen.refresh();
@@ -2151,6 +2156,8 @@ function openExercise(workoutId, uid, inSession) {
         ]),
       });
       scroll.appendChild(row);
+      const esforco = live && linhaEsforco(st, st === ultimaFeita, () => screen.refresh());
+      if (esforco) scroll.appendChild(esforco);
     });
 
     /* adicionar série */
@@ -2167,12 +2174,22 @@ function openExercise(workoutId, uid, inSession) {
 
     /* calculadora de aquecimento e feeder */
     const calc = h(`<button class="calc-abrir">
-      ${icon('alvo')}
+      ${iconO('alvo')}
       <span>Calcular preparação da série</span>
       ${icon('chev').replace('<svg', '<svg class="chev"')}
     </button>`);
     calc.addEventListener('click', () => calculadoraAquecimento(e, () => { save(); screen.refresh(); }, w.color));
     scroll.appendChild(calc);
+
+    if (usaAnilha(e)) {
+      const anilhas = h(`<button class="calc-abrir">
+        ${iconO('haltere')}
+        <span>Montar a carga com anilhas</span>
+        ${icon('chev').replace('<svg', '<svg class="chev"')}
+      </button>`);
+      anilhas.addEventListener('click', () => folhaAnilhas(e, w.color));
+      scroll.appendChild(anilhas);
+    }
 
     /* na sessão, o caminho natural: daqui para o próximo que falta */
     if (live) scroll.appendChild(botaoProximo(workoutId, e));
@@ -2512,7 +2529,7 @@ function openSessionDetail(id) {
         if (!editando) {
           scroll.appendChild(h(`<div class="ex-item${valida ? '' : ' aux'}" style="padding:10px 16px">
             <div class="set-tipo${valida ? '' : ' aux'}" style="pointer-events:none">${esc(marca)}</div>
-            <div class="name">${fmtWeight(st.peso)} kg × ${st.reps}</div>
+            <div class="name">${fmtWeight(st.peso)} kg × ${st.reps}${st.rir != null ? `<small>${textoRir(st.rir)}</small>` : ''}</div>
             <div style="color:var(--txt-2);font-size:15px">${valida ? fmtWeight(st.peso * st.reps) + ' kg' : esc(infoTipo(tipo).nome)}</div>
           </div>`));
           return;

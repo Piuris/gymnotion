@@ -86,6 +86,9 @@ const DEFAULT_STATE = {
     temaEscolhido: false, // true quando ele escolheu um na mão; até lá, o padrão manda
     metaSemanal: 2,       // treinos por semana
     planoSemanal: [],     // molde da rotina: um treino (ou folga) por dia da semana
+    esforco: true,        // pergunta quantas repetições sobravam em cada série
+    progressao: {},       // faixa de repetições e aumento, por exercício e aparelho
+    anilhas: { tem: [20, 15, 10, 5, 2.5, 1.25], barras: {} },
     nuvemAuto: true,      // sobe e baixa sozinho quando há conta configurada
     lateralAberta: true,  // coluna larga com nome, ou trilho só de ícones
   },
@@ -174,7 +177,8 @@ function completarCampos(estado) {
   if (!Array.isArray(estado.settings.planoSemanal)) estado.settings.planoSemanal = [];
   const p = DEFAULT_STATE.settings;
   Object.keys(p).forEach((k) => {
-    if (estado.settings[k] === undefined) estado.settings[k] = p[k];
+    /* cópia: o objeto do padrão não pode ser o mesmo que o usuário edita */
+    if (estado.settings[k] === undefined) estado.settings[k] = structuredClone(p[k]);
   });
   return estado;
 }
@@ -640,13 +644,28 @@ function seriesPorGrupo(desde, ate) {
       const g = e.grupo || 'Outros';
       const n = e.sets.filter(ehValida).length;
       if (!n) return;
-      if (!contagem[g]) contagem[g] = { series: 0, dias: new Set() };
+      if (!contagem[g]) contagem[g] = { series: 0, dias: new Set(), cores: {} };
+      contagem[g].cores[sess.color] = (contagem[g].cores[sess.color] || 0) + n;
       contagem[g].series += n;
       contagem[g].dias.add(dia);
     });
   });
+  /* a cor do grupo é a do treino que mais o trabalhou */
+  const corDe = (cores) => Object.keys(cores).sort((a, b) => cores[b] - cores[a])[0];
   return Object.entries(contagem)
-    .map(([grupo, v]) => ({ grupo, series: v.series, frequencia: v.dias.size }))
+    .map(([grupo, v]) => ({ grupo, series: v.series, frequencia: v.dias.size, cor: corDe(v.cores) }))
+    .sort((a, b) => b.series - a.series);
+}
+
+/* A mesma conta para um registro só. */
+function gruposDoRegistro(sess) {
+  const n = {};
+  sess.exercises.forEach((e) => {
+    const g = e.grupo || 'Outros';
+    n[g] = (n[g] || 0) + e.sets.filter(ehValida).length;
+  });
+  return Object.keys(n).filter((g) => n[g])
+    .map((grupo) => ({ grupo, series: n[grupo], cor: sess.color }))
     .sort((a, b) => b.series - a.series);
 }
 
