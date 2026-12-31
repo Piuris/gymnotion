@@ -1,6 +1,6 @@
 /* GymNotion — cache offline */
 /* Ao publicar, suba este número e o ?v= de index.html juntos. */
-const VERSAO = '54';
+const VERSAO = '55';
 const CACHE = 'gymnotion-v' + VERSAO;
 
 const ASSETS = [
@@ -10,6 +10,7 @@ const ASSETS = [
   './css/style.css?v=' + VERSAO,
   './js/exercises.js?v=' + VERSAO,
   './js/bonecos.js?v=' + VERSAO,
+  './js/movimentos.js?v=' + VERSAO,
   './js/firebase-config.js?v=' + VERSAO,
   './js/store.js?v=' + VERSAO,
   './js/cloud.js?v=' + VERSAO,
