@@ -66,6 +66,26 @@ function exThumb(exId, grupo, classe) {
   return `<div class="thumb${classe ? ' ' + classe : ''}">${dentro}</div>`;
 }
 
+/* Na tela do exercício o boneco se mexe, e o toque abre ele grande. Nas listas
+   ele fica parado: dezenas se mexendo juntas só atrapalham a leitura. */
+function exThumbVivo(exId, grupo) {
+  const slug = String(exId || '').replace(/^ex_/, '');
+  if (!Object.prototype.hasOwnProperty.call(BONECOS, slug)) return exThumb(exId, grupo, 'round');
+  return `<button class="thumb round" data-act="movimento" aria-label="Ver o movimento">${bonecoVivo(slug)}</button>`;
+}
+
+function folhaMovimento(exId, nome, cor) {
+  const box = h(`<div>
+    <div class="mov-quadro">${bonecoVivo(exId.replace(/^ex_/, ''))}</div>
+    <h3 class="mov-nome">${esc(nome)}</h3>
+    <div class="sheet-actions"><button class="pill-btn">Pronto</button></div>
+  </div>`);
+  setAccent(cor, box);
+  const ov = openSheet(box);
+  bonecoVivo.mexer();
+  box.querySelector('.pill-btn').addEventListener('click', ov.close);
+}
+
 /* ---------- acento dinâmico ---------- */
 
 function hexToRgb(hex) {

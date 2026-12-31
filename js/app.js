@@ -2027,10 +2027,11 @@ function openExercise(workoutId, uid, inSession) {
     const nav = h(`<div class="nav">
       <button class="icon-btn stroke" data-act="back">${icon('back')}</button>
       <div class="title${tituloEx.length > 22 ? ' long' : ''}">${esc(tituloEx)}</div>
-      ${exThumb(e.exId, e.grupo, 'round')}
+      ${exThumbVivo(e.exId, e.grupo)}
     </div>`);
-    acts(nav, { back: () => popScreen() });
+    acts(nav, { back: () => popScreen(), movimento: () => folhaMovimento(e.exId, e.nome, w.color) });
     el.appendChild(nav);
+    bonecoVivo.mexer();
 
     const scroll = h('<div class="scroll"></div>');
 

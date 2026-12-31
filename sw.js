@@ -10,6 +10,7 @@ const ASSETS = [
   './css/style.css?v=' + VERSAO,
   './js/exercises.js?v=' + VERSAO,
   './js/bonecos.js?v=' + VERSAO,
+  './js/movimentos.js?v=' + VERSAO,
   './js/firebase-config.js?v=' + VERSAO,
   './js/store.js?v=' + VERSAO,
   './js/cloud.js?v=' + VERSAO,

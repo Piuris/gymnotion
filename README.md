@@ -307,6 +307,7 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [css/style.css](css/style.css) | Todo o visual: temas, acento dinâmico, celular e computador |
 | [js/exercises.js](js/exercises.js) | 110 movimentos em pt-BR, cada um com suas variações de aparelho |
 | [js/bonecos.js](js/bonecos.js) | Os bonequinhos: um desenho por movimento |
+| [js/movimentos.js](js/movimentos.js) | A segunda pose de cada boneco e a conta que leva de uma à outra |
 | [js/store.js](js/store.js) | Estado, persistência, sessões, estatísticas, meta e plano da semana |
 | [js/cloud.js](js/cloud.js) | Backup na nuvem pela API REST do Firebase |
 | [js/firebase-config.js](js/firebase-config.js) | Suas chaves do Firebase (vazio = nuvem desligada) |
@@ -326,6 +327,7 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [tools/cloud-test.js](tools/cloud-test.js) | Testa o backup na nuvem contra um servidor falso, sem tocar num projeto real |
 | [tools/theme-test.js](tools/theme-test.js) | Testa a tela de login e os temas, e fotografa todos |
 | [tools/gym-test.js](tools/gym-test.js) | Testa tela acesa, substituir exercício, reordenar e as análises |
+| [tools/movimento-test.js](tools/movimento-test.js) | Testa o movimento dos bonequinhos, quadro a quadro |
 | [tools/progressao-test.js](tools/progressao-test.js) | Testa a sugestão de carga, o esforço, as anilhas, o resumo, o calendário e o mapa |
 | [tools/catalog-test.js](tools/catalog-test.js) | Testa o catálogo, os bonequinhos, a migração e a cor neutra |
 | [tools/logging-test.js](tools/logging-test.js) | Testa limpar a busca e o início automático do treino ao anotar |
@@ -404,6 +406,18 @@ Para mudar um desenho, edite a linha dele: posição da cabeça, linhas do corpo
 aparelho e, se precisar, o deslocamento que centraliza. O `catalog-test` falha se
 algum exercício ficar sem desenho ou se um deles passar da borda do quadro.
 
+### O movimento
+
+Na tela do exercício o boneco se mexe, e o toque nele abre a versão grande. Nas
+listas ele fica parado. Quem liga *Reduzir movimento* no aparelho vê sempre o
+desenho parado.
+
+Cada linha de [js/movimentos.js](js/movimentos.js) é só a segunda pose. O meio do
+caminho é calculado girando as articulações, para braço e perna não encolherem,
+e o aparelho acompanha a mão. `EM_LINHA` lista os exercícios em que a mão anda
+reta (remadas, supinos, puxadas) e `RITMO` os que têm velocidade própria. O
+`movimento-test` confere os quadros do meio dos 110.
+
 ## O que dá para fazer
 
 - Montar treinos com nome, cor e ícone próprios (as pastas da aba *Treinos*).
@@ -477,6 +491,7 @@ node tools/features-test.js ./__shots    # recursos avançados, com verificaçõ
 node tools/cloud-test.js ./__shots       # backup na nuvem, com Firebase simulado
 node tools/theme-test.js ./__shots       # login e temas, com fotos de cada tema
 node tools/gym-test.js ./__shots         # trio da academia e análises
+node tools/movimento-test.js ./__shots  # os bonequinhos se mexendo
 node tools/progressao-test.js ./__shots  # sugestão de carga, anilhas, resumo e calendário
 node tools/catalog-test.js ./__shots     # catálogo, bonequinhos e migração
 node tools/logging-test.js ./__shots     # busca e início automático
