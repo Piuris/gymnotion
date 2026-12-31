@@ -403,6 +403,7 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [tools/seed.js](tools/seed.js) | Cria `__seed.html` com dados de demonstração |
 | [tools/shots.js](tools/shots.js) | Percorre as telas no Chrome headless e salva PNGs |
 | [tools/foco-test.js](tools/foco-test.js) | Testa as quatro abas, os dados antigos preservados e o caminho até a série |
+| [tools/esquecido-test.js](tools/esquecido-test.js) | Testa em que dia conta o treino esquecido aberto, pausado ou que vira a meia-noite |
 | [tools/flow-test.js](tools/flow-test.js) | Teste de fumaça do percurso completo, de app vazio a treino salvo |
 | [tools/features-test.js](tools/features-test.js) | Testa tipos de série, última execução, séries por grupo, recorde, correção e backup |
 | [tools/cloud-test.js](tools/cloud-test.js) | Testa o backup na nuvem contra um servidor falso, sem tocar num projeto real |
@@ -569,6 +570,7 @@ node tools/seed.js                       # gerar dados de teste em __seed.html
 python -m http.server 8099 &             # servidor local
 node tools/shots.js ./__shots            # capturar as telas e checar erros
 node tools/foco-test.js ./__shots        # quatro abas e dados antigos
+node tools/esquecido-test.js ./__shots   # em que dia o treino esquecido conta
 node tools/flow-test.js ./__shots        # percurso completo, com verificações
 node tools/features-test.js ./__shots    # recursos avançados, com verificações
 node tools/cloud-test.js ./__shots       # backup na nuvem, com Firebase simulado

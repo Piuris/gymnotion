@@ -461,6 +461,7 @@ function pauseSession() {
   if (!S.active || !S.active.running) return;
   S.active.accumMs += Date.now() - S.active.startedAt;
   S.active.running = false;
+  S.active.pausadoEm = Date.now();
   save();
 }
 
@@ -492,13 +493,17 @@ function sessionStats(exercises, durationSec, bodyweight) {
 /* Teto de duração: treino esquecido aberto não vira um registro de 9 horas. */
 const TREINO_MAX_MS = 2 * 60 * 60 * 1000;
 
-/* O dia em que o treino conta. Concluído na hora, é agora. Treino esquecido
-   aberto só é encerrado quando o app volta a abrir, às vezes dias depois: aí
-   vale o dia em que ele começou. */
-function dataDoTreino(a) {
-  const agora = Date.now();
-  const inicio = a.inicio || a.startedAt - a.accumMs;   /* sessões antigas não têm inicio */
-  return agora - inicio >= TREINO_MAX_MS ? inicio : agora;
+/* O treino conta sempre no dia em que começou: nem o encerramento de um treino
+   esquecido, feito dias depois, nem a virada da meia-noite mudam isso. */
+const inicioDoTreino = (a) => a.inicio || a.startedAt - a.accumMs;   /* sessões antigas não têm inicio */
+
+/* Esquecido é o que passou de 2h de cronômetro ou está parado na pausa há 2h.
+   Sem olhar a pausa, um treino pausado ficaria aberto por semanas. */
+function treinoEsquecido() {
+  const a = S.active;
+  if (!a) return false;
+  if (activeElapsedMs() >= TREINO_MAX_MS) return true;
+  return !a.running && Date.now() - (a.pausadoEm || inicioDoTreino(a)) >= TREINO_MAX_MS;
 }
 
 function finishSession() {
@@ -515,7 +520,7 @@ function finishSession() {
     name: a.name,
     color: a.color,
     icon: a.icon,
-    date: dataDoTreino(a),
+    date: inicioDoTreino(a),
     durationSec,
     exercises: done,
     ...stats,
