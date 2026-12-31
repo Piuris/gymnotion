@@ -26,10 +26,12 @@ const QUALIDADE = 0.72;    // qualidade do WebP
 const FONTE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main';
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   '/usr/bin/google-chrome',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -106,7 +108,7 @@ async function baixar(url) {
 
   /* ---- 4. Chrome para cortar e converter ---- */
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PERFIL,
     '--remote-debugging-port=' + PORTA_CDP,
     'about:blank',

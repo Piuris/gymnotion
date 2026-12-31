@@ -1,5 +1,5 @@
-/* Testa as folhas de cadastro (tarefa, meta e matéria) na métrica do iPhone
-   15 Pro, com e sem teclado na frente.
+/* Testa as folhas do app e o menu de cores na métrica do iPhone 15 Pro, com e
+   sem teclado na frente.
    Uso: node tools/folhas-test.js [saida]   (GYM_URL opcional) */
 
 const { spawn } = require('child_process');
@@ -18,16 +18,18 @@ const TELA = { w: 393, h: 852 };
 const TECLADO = 336;
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PROFILE, '--remote-debugging-port=' + PORT,
     `--window-size=${TELA.w},${TELA.h}`, 'about:blank',
   ], { stdio: 'ignore' });
@@ -140,29 +142,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     });
   })()`);
 
-  /* O cadastro rápido virou formulário na própria tela; o editor completo —
-     que é o que esta suíte mede — abre pelo item. Chamá-lo direto evita
-     depender de qual item está em qual posição da lista. */
-  const EDITOR = {
-    cronograma: "editorTarefa(null, dayKey(Date.now()), currentScreen())",
-    metas: "editorMeta(null, currentScreen())",
-    estudos: "editorMateria(null, currentScreen())",
-  };
-  const abrirEditor = async (modulo) => {
-    await ev(`popToRoot(); abrirModulo('${modulo}');`); await sleep(650);
-    await ev(EDITOR[modulo]); await sleep(650);
-  };
-
-  const EDITORES = [
-    ['cronograma', 'tarefa'],
-    ['metas', 'meta'],
-    ['estudos', 'materia'],
+  /* As folhas que o app abre de verdade: uma com campo de texto, que chama o
+     teclado, e uma alta, com lista dentro. */
+  const FOLHAS = [
+    ['texto', "promptSheet('Peso corporal (kg)', '75', '75', function () {});"],
+    ['cor-do-app', 'escolherEsquema(currentScreen());'],
   ];
 
-  for (const [modulo, nome] of EDITORES) {
-    console.log('\nfolha de ' + nome + ' — sem teclado:');
+  for (const [nome, abrir] of FOLHAS) {
+    console.log('\nfolha ' + nome + ' — sem teclado:');
     await teclado(false);
-    await abrirEditor(modulo);
+    await ev("irParaAba('ajustes');"); await sleep(500);
+    await ev(abrir); await sleep(650);
     let m = JSON.parse(await medida() || 'null');
     ck(!!m, 'a folha abre');
     ck(m && m.estouraX.length === 0,
@@ -170,117 +161,53 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ck(m && m.acaoBase <= m.visivel, 'os botões cabem na tela (' + (m && m.acaoBase) + ' de ' + (m && m.visivel) + ')');
     await shot('s-' + nome + '-1-sem-teclado');
 
-    console.log('folha de ' + nome + ' — com o teclado na frente:');
-    await teclado(true);
-    await sleep(400);
+    console.log('folha ' + nome + ' — com o teclado na frente:');
+    await teclado(true); await sleep(400);
     m = JSON.parse(await medida() || 'null');
     ck(m && m.fundo === TELA.h - TECLADO,
       'o fundo encolhe para a área que sobrou (' + (m && m.fundo) + 'px)');
     ck(m && m.folhaBase <= m.visivel + 1,
       'a folha inteira fica acima do teclado (base em ' + (m && m.folhaBase) + ', visível até ' + (m && m.visivel) + ')');
-    ck(m && m.acaoBase <= m.visivel + 1,
-      'e o botão Salvar continua alcançável (' + (m && m.acaoBase) + ')');
-
-    /* Quem rola é o miolo; a folha em si não. Se ela rolasse, os botões
-       fixos passariam por cima do último campo em vez de ficarem abaixo. */
-    const rolagem = JSON.parse(await ev(`(function () {
-      var sh = document.querySelector('.sheet');
-      var corpo = sh.querySelector('.form-corpo');
-      corpo.scrollTop = corpo.scrollHeight;
-      var acao = sh.querySelector('.sheet-actions').getBoundingClientRect();
-      var campos = corpo.querySelectorAll('.text-input, .campo-cor');
-      var ultimo = campos[campos.length - 1].getBoundingClientRect();
-      return JSON.stringify({
-        folhaRola: sh.scrollHeight > sh.clientHeight,
-        corpoRola: corpo.scrollHeight > corpo.clientHeight,
-        sobreposicao: Math.round(ultimo.bottom - acao.top),
-      });
-    })()`));
-    ck(!rolagem.folhaRola, 'a folha inteira não rola, só o miolo dela');
-    console.log('        (miolo ' + (rolagem.corpoRola ? 'rola' : 'cabe inteiro') + ' nesta folha)');
-    ck(rolagem.sobreposicao <= 0,
-      'os botões não cobrem o último campo (' + (rolagem.sobreposicao > 0 ? rolagem.sobreposicao + 'px por cima' : 'sem sobreposição') + ')');
     await shot('s-' + nome + '-2-com-teclado');
 
-    /* fechar o teclado tem de devolver a folha ao tamanho normal */
-    await teclado(false);
-    await sleep(300);
+    await teclado(false); await sleep(300);
     const volta = JSON.parse(await medida() || 'null');
     ck(volta && volta.fundo === TELA.h, 'fechando o teclado, o fundo volta à tela inteira');
     await ev("document.querySelector('.sheet [data-x=\"no\"]').click()"); await sleep(400);
-    ck(await ev("!document.querySelector('.sheet')"), 'e Cancelar fecha a folha');
+    ck(await ev("!document.querySelector('.sheet')"), 'e a saída da folha a fecha');
   }
 
-  console.log('\ncampos nativos de data e hora:');
-  await abrirEditor('cronograma');
-  /* O dia ficou sozinho na linha e as duas horas dividem a de baixo: com os
-     três lado a lado, em 390px cada campo sobrava com pouco mais de 100px e o
-     seletor nativo do iOS cortava o próprio texto. */
-  const campos = JSON.parse(await ev(`(function () {
-    var d = document.querySelector('.sheet [data-c="data"]');
-    var h = document.querySelector('.sheet [data-c="hora"]');
-    var f = document.querySelector('.sheet [data-c="fim"]');
-    var rd = d.getBoundingClientRect(), rh = h.getBoundingClientRect(), rf = f.getBoundingClientRect();
-    return JSON.stringify({
-      apar: getComputedStyle(d).webkitAppearance || getComputedStyle(d).appearance,
-      alturas: [Math.round(rd.height), Math.round(rh.height), Math.round(rf.height)],
-      larguras: [Math.round(rh.width), Math.round(rf.width)],
-      diaSozinho: Math.round(rd.width) > Math.round(rh.width) * 1.6,
-      horasNaMesmaLinha: Math.abs(rh.top - rf.top) <= 1,
-      sobrepoe: rh.right > rf.left + 0.5,
-    });
-  })()`));
-  ck(campos.apar === 'none', 'a aparência nativa é desligada, senão o iOS ignora a caixa');
-  ck(campos.alturas.every((a) => a === 50),
-    'os três respeitam os 50px de altura (' + campos.alturas.join(', ') + ')');
-  ck(campos.diaSozinho, 'o dia ocupa a linha inteira');
-  ck(campos.horasNaMesmaLinha, 'início e término dividem a linha de baixo');
-  ck(!campos.sobrepoe, 'e não se sobrepõem nela');
-  ck(Math.abs(campos.larguras[0] - campos.larguras[1]) <= 1,
-    'ao meio (' + campos.larguras.join(' e ') + ')');
-  await ev("document.querySelector('.sheet [data-x=\"no\"]').click()"); await sleep(300);
-
   console.log('');
-  console.log('seletor de cores:');
-  await abrirEditor('metas');
-  const pal = JSON.parse(await ev(`(function () {
-    var campo = document.querySelector('.sheet .campo-cor');
-    var r = campo.getBoundingClientRect();
-    return JSON.stringify({
-      existe: !!campo,
-      nome: campo.querySelector('.lab').textContent,
-      dentro: r.right <= window.innerWidth + 0.5 && r.left >= -0.5,
-      altura: Math.round(r.height),
-    });
-  })()`));
-  ck(pal.existe, 'o editor traz um campo de cor, não a grade de bolinhas');
-  ck(pal.dentro, 'que cabe na largura da folha');
-  ck(pal.altura === 50, 'com a mesma altura dos outros campos (' + pal.altura + 'px)');
-
-  await ev("document.querySelector('.sheet .campo-cor').click()"); await sleep(600);
-  const menu = JSON.parse(await ev(`(function () {
-    var pop = document.querySelector('.pop');
-    var r = pop.getBoundingClientRect();
-    var itens = pop.querySelectorAll('.pop-item');
-    return JSON.stringify({
-      quantos: itens.length,
-      dentro: r.left >= 11 && r.right <= window.innerWidth - 11
-        && r.top >= 11 && r.bottom <= window.innerHeight - 11,
-      marcado: (pop.querySelector('.pop-item.on') || {}).textContent || '',
-      caixa: [Math.round(r.width), Math.round(r.height)],
-      pos: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)],
-      tela: [window.innerWidth, window.innerHeight],
-    });
-  })()`));
-  /* doze da paleta mais a cor do app, que é a que o item novo já veste */
-  ck(menu.quantos === await ev('COLORS.length') + 1,
-    'o menu traz as ' + await ev('COLORS.length') + ' cores da paleta mais a cor do app');
-  ck(menu.dentro, 'e cabe inteiro na tela (' + menu.caixa.join('x') + ' em ' + menu.pos.join(',') + ' de ' + menu.tela.join('x') + ')');
-  ck(menu.marcado.indexOf('Verde') >= 0 || menu.marcado.length > 0,
-    'com a cor atual marcada (' + menu.marcado.trim() + ')');
+  console.log('menu de cores do treino:');
+  await ev("var w = newWorkout(); w.name = 'Push'; w.color = COLORS[2].hex; saveNow(); irParaAba('treinos'); openWorkoutEditor(w.id);");
+  await sleep(650);
+  const abrirCores = async () => {
+    await ev(`currentScreen().el.querySelector('[data-act="cor"]').click()`); await sleep(600);
+    return JSON.parse(await ev(`(function () {
+      var pop = document.querySelector('.pop');
+      var r = pop.getBoundingClientRect();
+      var m = pop.querySelector('.pop-item.on');
+      return JSON.stringify({
+        quantos: pop.querySelectorAll('.pop-item').length,
+        dentro: r.left >= 11 && r.right <= window.innerWidth - 11
+          && r.top >= 11 && r.bottom <= window.innerHeight - 11,
+        marcado: m ? m.textContent.trim() : '',
+      });
+    })()`));
+  };
+  const menu = await abrirCores();
+  ck(menu.quantos === await ev('COLORS.length'), 'o menu traz as ' + menu.quantos + ' cores da paleta');
+  ck(menu.dentro, 'e cabe inteiro na tela');
+  ck(menu.marcado === await ev('COLORS[2].nome'), 'com a cor atual marcada (' + menu.marcado + ')');
   await shot('s-paleta');
+  await ev("document.querySelectorAll('.pop .pop-item')[4].click()"); await sleep(500);
+  ck(await ev('S.workouts[0].color === COLORS[4].hex'), 'escolher troca a cor do treino');
+
+  await ev("S.workouts[0].color = '#8E9AAF'; saveNow(); currentScreen().refresh();"); await sleep(400);
+  const antiga = await abrirCores();
+  ck(antiga.quantos === await ev('COLORS.length + 1') && antiga.marcado === 'Cor própria',
+    'uma cor fora da paleta entra no fim da lista e continua marcada, em vez de sumir');
   await ev("document.querySelector('.pop-fundo').click()"); await sleep(400);
-  await ev("document.querySelector('.sheet [data-x=\"no\"]').click()"); await sleep(400);
 
   console.log('');
   console.log('cores da paleta:');
@@ -337,43 +264,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     'e eles sao um claro e um escuro (L* '
     + verdes.map((c) => lab(c)[0].toFixed(0)).join(' e ') + ')');
 
-  console.log('');
-  console.log('cor antiga, fora da paleta:');
-  await ev(`novaMeta('Antiga', 100, '#8E9AAF'); saveNow(); popToRoot(); abrirModulo('metas');`);
-  await sleep(650);
-  await ev(`currentScreen().el.querySelectorAll('.meta-card')[0].click()`); await sleep(650);
-  await ev(`currentScreen().el.querySelector('.nav [data-act="dir"]').click()`); await sleep(500);
-  await ev(`(function () {
-    var itens = document.querySelectorAll('.sheet-item');
-    for (var i = 0; i < itens.length; i++) {
-      if (itens[i].textContent.indexOf('Editar') >= 0) { itens[i].click(); return 'ok'; }
-    }
-    return 'nao achou';
-  })()`); await sleep(700);
-  const rotulo = await ev(`document.querySelector('.sheet .campo-cor .lab').textContent`);
-  ck(rotulo === 'Cor própria',
-    'uma cor fora da paleta se identifica em vez de sumir (' + rotulo + ')');
-  await ev("document.querySelector('.sheet .campo-cor').click()"); await sleep(600);
-  const antiga = JSON.parse(await ev(`(function () {
-    var pop = document.querySelector('.pop');
-    var marcada = pop.querySelector('.pop-item.on');
-    return JSON.stringify({
-      quantos: pop.querySelectorAll('.pop-item').length,
-      marcada: marcada ? marcada.textContent.trim() : null,
-      cor: marcada ? marcada.querySelector('.dot').style.background : null,
-    });
-  })()`));
-  /* a paleta, mais a cor do app na frente, mais esta que veio de fora */
-  ck(antiga.quantos === await ev('COLORS.length + 2'),
-    'ela entra no fim da lista (' + antiga.quantos + ' opções)');
-  ck(antiga.marcada === 'Cor própria',
-    'e continua marcada como a escolhida, em vez de o item parecer sem cor');
-  await shot('s-paleta-cor-antiga');
-  await ev("document.querySelector('.pop-fundo').click()"); await sleep(400);
-  await ev("document.querySelector('.sheet [data-x=\"no\"]').click()"); await sleep(400);
-
   console.log('\nas outras folhas do app também acompanham:');
-  await ev("popToRoot(); abrirModulo('config');"); await sleep(650);
+  await ev("popToRoot(); irParaAba('ajustes');"); await sleep(650);
   await ev(`(function () {
     var linhas = currentScreen().el.querySelectorAll('.ex-item');
     for (var i = 0; i < linhas.length; i++) {

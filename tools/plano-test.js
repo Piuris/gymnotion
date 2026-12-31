@@ -13,16 +13,18 @@ const PORT = 9361;
 const PROFILE = path.join(os.tmpdir(), 'gymnotion-chrome');
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PROFILE, '--remote-debugging-port=' + PORT,
     '--window-size=393,852', 'about:blank',
   ], { stdio: 'ignore' });
@@ -102,7 +104,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       e.sets.forEach(function (s) { s.peso = 60; s.reps = 10; s.done = true; });
     });
     var sess = finishSession(); sess.date = Date.now() - 2 * 86400000;
-    saveNow(); TAB = 'academia'; DIA_SEL = Date.now(); popToRoot(); 'ok';
+    saveNow(); TAB = 'hoje'; DIA_SEL = Date.now(); popToRoot(); 'ok';
   `);
   await sleep(600);
 
@@ -115,7 +117,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     'o dia cai no rodízio automático');
   const sugerido = await ev('treinoDoDia(Date.now()).treino.name');
   ck(sugerido !== 'Push', 'que evita o treino feito há dois dias (sugeriu ' + sugerido + ')');
-  ck(await ev(`${tela()}.querySelector('.hero-eyebrow').textContent.trim() === 'Sugestão de hoje'`),
+  ck(await ev(`${tela()}.querySelector('.hero-eyebrow').textContent.trim() === 'Sugestão'`),
     'e o cartão se apresenta como sugestão, não como plano');
   await shot('pl1-sem-plano');
 
@@ -165,11 +167,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
      O CARTÃO DO DIA SEGUE O PLANO
      ============================================================ */
   console.log('');
-  console.log('a academia segue o plano:');
+  console.log('a aba Hoje segue o plano:');
   ck(await ev("treinoDoDia(Date.now()).origem === 'semana'"), 'hoje passa a vir do molde');
   ck(await ev("treinoDoDia(Date.now()).treino.name === 'Pull'"), 'com o treino que foi marcado');
   const sobrancelha = await ev(`${tela()}.querySelector('.hero-eyebrow').textContent.trim()`);
-  ck(sobrancelha === await ev('DIAS_SEMANA[new Date().getDay()]'),
+  ck(sobrancelha === 'Plano de ' + await ev('DIAS_SEMANA[new Date().getDay()].toLowerCase()'),
     'o cartão passa a dizer o dia da semana (' + sobrancelha + ')');
   ck(await ev(`${tela()}.querySelector('.hero-titulo').textContent.trim() === 'Pull'`),
     'e traz o treino do plano');
@@ -196,7 +198,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log('');
   console.log('trocar só um dia:');
   await ev(`${tela()}.querySelector('.hero-menu').click()`); await sleep(650);
-  ck(await ev("!!document.querySelector('.pop')"), 'o ⋯ do cartão abre o menu do dia');
+  ck(await ev("!!document.querySelector('.pop')"), 'o botão de troca do cartão abre o menu do dia');
   ck(await ev("document.querySelectorAll('.pop .pop-item').length === S.workouts.length + 1"),
     'com os treinos e o Descanso — ainda sem "voltar ao plano", porque não há troca');
   await ev("document.querySelectorAll('.pop .pop-item')[2].click()"); await sleep(700);
@@ -223,10 +225,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ck(await ev("treinoDoDia(Date.now()).treino.name === 'Pull'"), 'o dia volta ao treino do molde');
 
   /* ============================================================
-     A FAIXA DA SEMANA E A OFENSIVA
+     A FAIXA DA SEMANA E O DESCANSO
      ============================================================ */
   console.log('');
-  console.log('faixa da semana e ofensiva:');
+  console.log('faixa da semana e descanso:');
   const pontos = await ev(`(function () {
     var v = [];
     ${tela()}.querySelectorAll('.day').forEach(function (d) {
@@ -238,16 +240,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ck(JSON.parse(pontos).some((c) => c.indexOf('160, 32, 240') >= 0 || c.toUpperCase().indexOf('#A020F0') >= 0),
     'o dia planejado ganha um ponto na cor do treino marcado');
 
-  /* o plano não pode virar atalho para nunca perder a ofensiva */
-  const antesDaFolga = await ev('streak()');
+  /* planejar folga não pode valer como descanso cumprido */
   await ev(`
     /* marca a semana inteira como folga e vê se a regra da meta continua de pé */
     for (var i = 0; i < 7; i++) definirPlanoSemanal(i, FOLGA);
     currentScreen().refresh(); 'ok';
   `);
   await sleep(400);
-  ck(await ev('streak()') === antesDaFolga,
-    'planejar folga todo dia não muda a ofensiva: ela continua presa à meta semanal');
+  ck(await ev('ehDescanso(inicioDaSemana(Date.now()) - 14 * 86400000) === false'),
+    'planejar folga todo dia não transforma semana sem treino em descanso cumprido');
   ck(await ev("ehDescanso(Date.now() - 2 * 86400000) === false"),
     'e um dia com treino registrado não vira descanso por causa do plano');
 

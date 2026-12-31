@@ -12,16 +12,18 @@ const PORT = 9349;
 const PROFILE = path.join(os.tmpdir(), 'gymnotion-chrome');
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PROFILE, '--remote-debugging-port=' + PORT,
     '--window-size=390,844', 'about:blank',
   ], { stdio: 'ignore' });
@@ -95,7 +97,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     var w = newWorkout(); w.name = 'Push'; w.color = '#FF5A1E';
     addExerciseToWorkout(w.id, findExercise('ex_supino_reto'), 3);
     addExerciseToWorkout(w.id, findExercise('ex_triceps_corda'), 3);
-    saveNow(); popToRoot(); abrirModulo('academia'); 'ok';
+    saveNow(); popToRoot(); irParaAba('hoje'); 'ok';
   `);
 
   console.log('limpar a busca:');

@@ -15,9 +15,11 @@ const PORT = 9343;
 const PROFILE = path.join(os.tmpdir(), 'gymnotion-chrome');
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -81,7 +83,7 @@ window.fetch = async (url, opts) => {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PROFILE, '--remote-debugging-port=' + PORT,
     '--window-size=390,844', 'about:blank',
   ], { stdio: 'ignore' });
@@ -159,14 +161,14 @@ window.fetch = async (url, opts) => {
 
   console.log('sem configuração:');
   ck(await ev('cloudConfigurado() === false'), 'nuvem desligada quando as chaves estão vazias');
-  await ev("popToRoot(); abrirModulo('config');"); await sleep(400);
+  await ev("popToRoot(); irParaAba('ajustes');"); await sleep(400);
   ck(await ev("!currentScreen().el.textContent.includes('Entrar ou criar conta')"),
     'seção Conta não aparece sem configuração');
 
   /* liga a configuração e o servidor falso */
   await ev("FIREBASE.apiKey = 'chave-de-teste'; FIREBASE.projectId = 'projeto-de-teste'; 'ok'");
   await ev(MOCK);
-  await ev("popToRoot(); abrirModulo('config');"); await sleep(400);
+  await ev("popToRoot(); irParaAba('ajustes');"); await sleep(400);
 
   console.log('\nconfigurado:');
   ck(await ev('cloudConfigurado() === true'), 'nuvem liga com as chaves preenchidas');
@@ -266,7 +268,7 @@ window.fetch = async (url, opts) => {
   const sheetDesc = "(function () { var e = document.querySelector('.sheet .desc'); return e ? e.textContent : ''; })()";
   const fechar = (x) => ev(`(function () { var b = document.querySelector('.sheet [data-x=${x}]'); if (b) b.click(); })()`);
 
-  await ev("popToRoot(); abrirModulo('config');"); await sleep(500);
+  await ev("popToRoot(); irParaAba('ajustes');"); await sleep(500);
 
   /* 1. a conta tem backup: tem de perguntar se quer puxar */
   ck(await ev('cloudEnviar().then(() => true, () => false)'), 'preparo: a conta volta a ter backup');
@@ -274,8 +276,8 @@ window.fetch = async (url, opts) => {
   ck(await ev("!!document.querySelector('.sheet')"), 'com backup na conta, ele pergunta');
   const pergunta = await ev(sheetH3);
   ck(pergunta === 'Restaurar da nuvem?', 'e a pergunta é a de restaurar (' + pergunta + ')');
-  ck((await ev(sheetDesc)).indexOf('lançamento') > 0,
-    'dizendo tudo o que será substituído, e não só os treinos');
+  ck(/1 treino/.test(await ev(sheetDesc)),
+    'dizendo o que será substituído (' + await ev(sheetDesc) + ')');
   await fechar('no'); await sleep(400);
 
   /* 2. a conta está vazia: tem de dizer isso e o que fazer em seguida */
@@ -316,7 +318,7 @@ window.fetch = async (url, opts) => {
   await ev('S.settings.nuvemAuto = true;');
 
   console.log('\nsubir sozinho:');
-  await ev("novaTarefa({ titulo: 'Feita no aparelho A' }); saveNow(); 'ok'"); await sleep(300);
+  await ev("newWorkout().name = 'Feito no aparelho A'; saveNow(); 'ok'"); await sleep(300);
   ck(await ev('cloudPendente() === true'), 'gravar qualquer coisa marca que há novidade local');
   const antesReq = await ev('window.__req.length');
   ck(await ev("sincronizarNuvem('teste').then((r) => r)") === 'subiu',
@@ -333,8 +335,8 @@ window.fetch = async (url, opts) => {
   /* o outro aparelho escreveu: aqui isso é simular uma gravação vinda de fora */
   await ev(`(function () {
     var fora = JSON.parse(S ? exportJSON() : '{}');
-    fora.tarefas.unshift({ id: 't_fora', titulo: 'Feita no aparelho B', data: dayKey(Date.now()),
-      hora: '', fim: '', tipo: 'tarefa', cor: corMarca(), feito: false, feitoEm: 0, criada: Date.now() });
+    fora.workouts.unshift({ id: 'w_fora', name: 'Feito no aparelho B', color: '#A020F0',
+      icon: 'halter', exercises: [], createdAt: Date.now() });
     window.__forcado = JSON.stringify(fora);
     return 'ok';
   })()`);
@@ -351,8 +353,8 @@ window.fetch = async (url, opts) => {
   })()`);
   ck(await ev("sincronizarNuvem('teste').then((r) => r)") === 'baixou',
     'a nuvem mais nova, sem nada local esperando, entra sozinha');
-  ck(await ev("S.tarefas.some(function (t) { return t.titulo === 'Feita no aparelho B'; })"),
-    'e a tarefa feita no outro aparelho aparece aqui');
+  ck(await ev("S.workouts.some(function (w) { return w.name === 'Feito no aparelho B'; })"),
+    'e o treino montado no outro aparelho aparece aqui');
   ck(await ev('cloudPendente() === false'),
     'aplicar o que veio de fora não marca pendência: senão voltaria para a nuvem em eco');
   ck(await ev('CLOUD.updateTime === window.__updateTime'), 'a versão conhecida acompanha');
@@ -372,7 +374,7 @@ window.fetch = async (url, opts) => {
     'fechada a folha, ela aplica');
 
   console.log('\nos dois lados mudaram:');
-  await ev("novaTarefa({ titulo: 'Só aqui' }); saveNow(); 'ok'"); await sleep(300);
+  await ev("newWorkout().name = 'Só aqui'; saveNow(); 'ok'"); await sleep(300);
   await ev(`(function () {
     window.__ver += 1;
     window.__updateTime = '2030-03-01T00:00:00.' + window.__ver + 'Z';
@@ -386,7 +388,7 @@ window.fetch = async (url, opts) => {
     'dizendo que os dois mudaram (' + await ev(sheetH3) + ')');
   ck(await ev("document.querySelectorAll('.sheet-col .pill-btn').length === 3"),
     'com as três saídas: ficar com um lado, com o outro, ou salvar uma cópia antes');
-  ck(await ev("S.tarefas.some(function (t) { return t.titulo === 'Só aqui'; })"),
+  ck(await ev("S.workouts.some(function (w) { return w.name === 'Só aqui'; })"),
     'e nada foi apagado enquanto ela está aberta');
   await shot('c4-conflito');
 
@@ -394,11 +396,11 @@ window.fetch = async (url, opts) => {
   ck(await ev("!document.querySelector('.sheet')"), 'escolher fecha a folha');
   ck(await ev('cloudPendente() === false'),
     'ficar com este aparelho manda tudo para a nuvem, sem pré-condição nenhuma');
-  ck(await ev("S.tarefas.some(function (t) { return t.titulo === 'Só aqui'; })"),
+  ck(await ev("S.workouts.some(function (w) { return w.name === 'Só aqui'; })"),
     'e o que era daqui continua aqui');
 
   console.log('\na trava da pré-condição:');
-  await ev("novaTarefa({ titulo: 'Corrida' }); saveNow(); 'ok'"); await sleep(300);
+  await ev("newWorkout().name = 'Corrida'; saveNow(); 'ok'"); await sleep(300);
   await ev(`(function () {
     window.__ver += 1;
     window.__updateTime = '2030-04-01T00:00:00.' + window.__ver + 'Z';
@@ -428,8 +430,9 @@ window.fetch = async (url, opts) => {
   ck(await ev('cloudPendente() === false'), 'e não deixa pendência para trás');
 
   console.log('\nsair:');
-  await ev("popToRoot(); abrirModulo('config');"); await sleep(300);
+  await ev("popToRoot(); irParaAba('ajustes');"); await sleep(300);
   await shot('c2-perfil-logado');
+  const treinosAntes = await ev('S.workouts.length');
   await ev('cloudEsquecer();');
   ck(await ev('cloudLogado() === false'), 'sair limpa a sessão');
   ck(await ev("localStorage.getItem('gymnotion.cloud') === null"), 'sair apaga o token guardado');
@@ -437,7 +440,7 @@ window.fetch = async (url, opts) => {
     'e zera a marca de sincronização: entrar de novo volta a esperar por você');
   ck(await ev("CLOUD.updateTime === '' && CLOUD.pendente === false"),
     'junto com a versão conhecida e a pendência, que são de uma conta só');
-  ck(await ev('S.workouts.length === 1'), 'sair NÃO apaga os treinos do aparelho');
+  ck(treinosAntes > 0 && await ev('S.workouts.length') === treinosAntes, 'sair NÃO apaga os treinos do aparelho');
 
   console.log('\nproblemas:', bad.length);
   bad.forEach((b) => console.log('  !', b));

@@ -1,141 +1,52 @@
 /* GymNotion — telas */
 
-let TAB = 'inicio';
-let REST = null;      // { endsAt, label, tick }
+let TAB = 'hoje';
+let REST = null;      // { endsAt, label }
 let TICK = null;      // intervalo global de 1s
-let DIA_SEL = Date.now();   // dia mostrado na aba Treinos; volta para hoje ao abrir
+let DIA_SEL = Date.now();             // dia mostrado na aba Hoje
+let DIA_VISTO = dayKey(Date.now());   // o "hoje" da última vez que a raiz foi desenhada
 
 /* =========================================================
    RAIZ / ABAS
+
+   Quatro abas e nada além delas: o que treinar, com o que treinar, como está
+   indo e os ajustes. A mesma lista desenha a cápsula de baixo no celular e a
+   coluna à esquerda no computador.
    ========================================================= */
 
-/* As quatro telas de uso diário ficam na cápsula de baixo; o resto mora no
-   menu suspenso, que é um painel por cima e não uma quinta aba. É a diferença
-   entre navegar e escolher: o botão do menu não troca de tela, abre uma lista. */
 const ABAS = [
-  { id: 'inicio', icone: 'casa' },
-  { id: 'tarefas', icone: 'tarefas' },
-  { id: 'academia', icone: 'haltere' },
-  { id: 'agua', icone: 'gota' },
+  { id: 'hoje', nome: 'Hoje', icone: 'haltere', desenhar: renderHoje },
+  { id: 'treinos', nome: 'Treinos', icone: 'lista', desenhar: renderTreinos },
+  { id: 'evolucao', nome: 'Evolução', icone: 'grafico', desenhar: renderEvolucao },
+  { id: 'ajustes', nome: 'Ajustes', icone: 'ajustes', desenhar: renderAjustes },
 ];
 
-let MENU_ABERTO = null;
-
-/* ---------- a cápsula que cresce ----------
-
-   A cápsula tem dois conteúdos no mesmo lugar: a linha de abas e a grade de
-   módulos. O botão redondo ao lado não abre um painel por cima dela — ele
-   **abre a própria cápsula**, que cresce de 234x54 até virar o painel e volta
-   ao encolher. Por isso os dois conteúdos são absolutos dentro dela: se
-   ocupassem espaço, empurrariam a caixa e a animação de tamanho brigaria com o
-   próprio conteúdo.
-
-   E por isso também abrir e fechar não reconstroem a barra: trocar o elemento
-   faria ele nascer já grande, sem transição nenhuma. O que muda é uma classe. */
-
-function itensDoMenu() {
-  const itens = MODULOS.map((m) => ({
-    label: m.curto || m.nome, icone: m.iconeO, cor: m.cor(), onClick: () => m.abrir(),
-  }));
-  itens.push({ label: 'Plano', icone: 'calendario', cor: corMarca(), onClick: () => telaPlanoSemana() });
-  itens.push({ label: 'Resumo', icone: 'grafico', cor: corAcademia(), onClick: () => telaResumo() });
-  if (S.sessions.length) {
-    itens.push({ label: 'Registros', icone: 'lista', cor: corAcademia(), onClick: () => openHistorico() });
-  }
-  return itens;
-}
-
 function tabbar() {
-  /* A barra ser remontada quer dizer que a tela mudou por baixo do painel: ele
-     foi embora junto com ela. Sem isto a marca de "aberto" sobrevivia à troca,
-     e o próximo toque no botão redondo fechava um painel que não existia mais
-     em vez de abrir um. */
-  if (MENU_ABERTO) MENU_ABERTO.fechar();
-
   const bar = h('<nav class="tabbar"></nav>');
-
-  const itens = itensDoMenu();
-  const linhas = Math.ceil(itens.length / 4);
-  const cap = h(`<div class="tab-capsula" style="--linhas:${linhas}"></div>`);
-
-  const linha = h('<div class="tab-linha"></div>');
   ABAS.forEach((a) => {
-    const b = h(`<button class="tab${TAB === a.id ? ' on' : ''}">${iconO(a.icone)}</button>`);
-    b.addEventListener('click', () => {
-      if (MENU_ABERTO) { MENU_ABERTO.fechar(); return; }
-      if (TAB === a.id) { popToRoot(); return; }
-      TAB = a.id; haptic();
-      popToRoot();
-    });
-    linha.appendChild(b);
+    const b = h(`<button class="tab${TAB === a.id ? ' on' : ''}" data-aba="${a.id}">${iconO(a.icone)}<span>${esc(a.nome)}</span></button>`);
+    b.addEventListener('click', () => { haptic(); irParaAba(a.id); });
+    bar.appendChild(b);
   });
-  cap.appendChild(linha);
-
-  const grade = h('<div class="tab-grade"></div>');
-  itens.forEach((it, i) => {
-    const b = h(`<button class="tab-item" style="--i:${i}">
-      <span class="tab-ico">${iconO(it.icone)}</span>
-      <span class="tab-nome">${esc(it.label)}</span>
-    </button>`);
-    setAccent(it.cor, b);
-    b.addEventListener('click', () => {
-      haptic();
-      fecharMenuModulos();
-      setTimeout(it.onClick, 140);
-    });
-    grade.appendChild(b);
-  });
-  cap.appendChild(grade);
-  bar.appendChild(cap);
-
-  const mais = h(`<button class="tab tab-mais">${iconO('menu')}</button>`);
-  mais.addEventListener('click', () => {
-    haptic();
-    if (MENU_ABERTO) fecharMenuModulos();
-    else abrirMenuModulos();
-  });
-  bar.appendChild(mais);
   return bar;
 }
 
-function abrirMenuModulos() {
-  if (MENU_ABERTO) return;
-  const sc = currentScreen();
-  const bar = sc && sc.el.querySelector('.tabbar');
-  if (!bar) return;
-
-  const cap = bar.querySelector('.tab-capsula');
-  const mais = bar.querySelector('.tab-mais');
-  const fundo = h('<div class="tab-fundo"></div>');
-  fundo.addEventListener('click', () => fecharMenuModulos());
-  bar.parentNode.insertBefore(fundo, bar);
-
-  cap.classList.add('aberta');
-  mais.classList.add('aberto');
-  mais.innerHTML = iconO('fechar');
-
-  MENU_ABERTO = {
-    fechar: () => {
-      MENU_ABERTO = null;
-      fundo.remove();
-      /* a barra pode ter sido reconstruída no meio do caminho */
-      if (cap.isConnected) cap.classList.remove('aberta');
-      if (mais.isConnected) { mais.classList.remove('aberto'); mais.innerHTML = iconO('menu'); }
-    },
-  };
-}
-
-function fecharMenuModulos() {
-  if (MENU_ABERTO) MENU_ABERTO.fechar();
+/* Trocar de aba é trocar a raiz, não empilhar mais uma tela por cima. A tela
+   nova começa do topo: a rolagem que o refresh preserva era da aba anterior. */
+function irParaAba(id) {
+  if (!ABAS.some((a) => a.id === id)) return false;
+  const raiz = stack[0] && stack[0].el.querySelector('.scroll');
+  if (raiz && TAB !== id) raiz.scrollTop = 0;
+  TAB = id;
+  popToRoot();
+  return true;
 }
 
 /* =========================================================
    BARRA LATERAL (telas largas)
 
-   No celular a navegação é a cápsula de baixo; no computador ela vira uma
-   coluna fixa à esquerda, sempre visível. É o mesmo `abrirModulo` nos dois
-   casos — o que muda é só onde os botões moram. A barra vive fora da pilha de
-   telas, então sobrevive a empilhar e desempilhar.
+   A barra vive fora da pilha de telas, então sobrevive a empilhar e
+   desempilhar.
    ========================================================= */
 
 function montarLateral() {
@@ -146,47 +57,29 @@ function montarLateral() {
   }
   lat.innerHTML = '';
 
-  /* A marca em cima, na cor do app: é ela que diz de que cor o resto vai ser.
-     Ao lado dela, o botão que recolhe a coluna a um trilho de ícones — numa
-     tela de notebook, 232px de nomes é o que separa o conteúdo de caber. */
   const topo = h(`<div class="lat-topo">
-    <b>Rotina</b>
+    <b>GymNotion</b>
     <button class="lat-dobrar" data-act="dobrar"
       title="${lateralAberta() ? 'Recolher a coluna' : 'Expandir a coluna'}">${iconO('painel')}</button>
   </div>`);
   acts(topo, { dobrar: () => { haptic(); alternarLateral(); } });
   lat.appendChild(topo);
 
-  lat.appendChild(h('<div class="lat-rotulo">Módulos</div>'));
   const lista = h('<div class="lat-lista"></div>');
-  const itens = [{ id: 'inicio', nome: 'Painel', iconeO: 'grade' }].concat(MODULOS);
-  /* Com uma tela empilhada por cima, quem manda é ela. Marcando a aba junto,
-     dois itens acendiam ao mesmo tempo — o módulo aberto e a aba que ficou
-     embaixo dele. */
-  const noTopo = currentScreen() ? currentScreen().name : '';
-  const daPilha = itens.some((x) => x.id === noTopo);
-  itens.forEach((m) => {
-    const ativo = daPilha ? m.id === noTopo : m.id === TAB;
-    const b = h(`<button class="lat-item${ativo ? ' on' : ''}" title="${esc(m.nome)}">${iconO(m.iconeO)}<span>${esc(m.nome)}</span></button>`);
-    if (m.cor) setAccent(m.cor(), b);
-    b.addEventListener('click', () => {
-      haptic();
-      if (m.id === 'inicio') irParaAba('inicio');
-      else abrirModulo(m.id);
-    });
+  ABAS.forEach((a) => {
+    const b = h(`<button class="lat-item${a.id === TAB ? ' on' : ''}" data-aba="${a.id}" title="${esc(a.nome)}">${iconO(a.icone)}<span>${esc(a.nome)}</span></button>`);
+    b.addEventListener('click', () => { haptic(); irParaAba(a.id); });
     lista.appendChild(b);
   });
   lat.appendChild(lista);
 
-  /* O pé da coluna, como no desenho: quem você é à esquerda, e à direita os
-     dois botões que mudam a aparência — a cor do app e o tema do fundo. */
-  const nome = String(S.settings.nome || '').trim();
+  /* No pé, a conta à esquerda e à direita a cor do app e o tema do fundo. */
   const email = (cloudConfigurado() && cloudLogado()) ? CLOUD.email : '';
   const pe = h(`<div class="lat-pe">
     <button class="lat-conta" data-act="conta">
-      <span class="lat-avatar">${esc((nome || email || 'G').charAt(0).toUpperCase())}</span>
+      <span class="lat-avatar">${esc((email || 'G').charAt(0).toUpperCase())}</span>
       <span class="lat-quem">
-        <b>${esc(nome || 'Você')}</b>
+        <b>${email ? 'Sua conta' : 'Sem conta'}</b>
         <i>${esc(email || 'só neste aparelho')}</i>
       </span>
     </button>
@@ -195,17 +88,9 @@ function montarLateral() {
   </div>`);
   pe.querySelector('.lat-bolha').style.background = corMarca();
   acts(pe, {
-    conta: () => {
-      haptic();
-      if (cloudConfigurado() && cloudLogado()) {
-        confirmSheet('Sair da conta?', 'Os dados continuam neste aparelho.', 'Sair',
-          () => { cloudEsquecer(); atualizarLateral(); toast('Você saiu da conta'); });
-      } else {
-        abrirModulo('config');
-      }
-    },
+    conta: () => { haptic(); irParaAba('ajustes'); },
     cor: () => { haptic(); escolherEsquema(); },
-    tema: () => { haptic(); abrirModulo('config'); setTimeout(() => telaTemas(currentScreen()), 260); },
+    tema: () => { haptic(); telaTemas(currentScreen()); },
   });
   lat.appendChild(pe);
   return lat;
@@ -220,8 +105,7 @@ function escolherEsquema(screen) {
 
   const box = h(`<div>
     <h3>Cor do app</h3>
-    <p class="desc">Vale para todas as telas. A cor de cada treino continua sendo
-      dele, e o verde e o vermelho do dinheiro continuam querendo dizer entrou e saiu.</p>
+    <p class="desc">Vale para todas as telas. A cor de cada treino continua sendo dele.</p>
     <div class="esquemas"></div>
     <div class="sheet-actions">
       <button class="pill-btn grey" data-x="no">Desfazer</button>
@@ -300,552 +184,161 @@ function alternarLateral() {
 }
 
 function buildRoot(el, screen) {
+  /* O app instalado passa dias aberto em segundo plano. Virou o dia, a aba Hoje
+     volta para hoje em vez de insistir em ontem. */
+  const agoraK = dayKey(Date.now());
+  if (agoraK !== DIA_VISTO) { DIA_VISTO = agoraK; DIA_SEL = Date.now(); }
+
+  const aba = ABAS.find((a) => a.id === TAB) || ABAS[0];
   setAccent(contextAccent());
+  setAccent(contextAccent(), el);
   el.className = 'screen com-abas';
-  /* o nome da raiz acompanha a aba: quem pergunta em que tela está recebe
-     'academia', não 'root' */
-  screen.name = TAB;
-  if (TAB === 'tarefas') renderTarefas(el, screen, true);
-  else if (TAB === 'academia') renderAcademia(el, screen, true);
-  else if (TAB === 'agua') renderAgua(el, screen, true);
-  else renderInicio(el, screen);
+  screen.name = aba.id;
+  aba.desenhar(el, screen);
+
+  /* treino rolando não pode sumir de vista ao trocar de aba */
+  if (S.active && aba.id !== 'hoje') el.insertBefore(faixaAtivo(), el.firstChild);
   el.appendChild(tabbar());
-  /* depois de `screen.name = TAB`: a coluna lê esse nome para saber qual item
-     acender, e chamada antes acenderia o da tela anterior */
   atualizarLateral();
 }
 
-/* =========================================================
-   MÓDULOS
-
-   Cada módulo se descreve aqui uma vez: o Início monta os atalhos a partir
-   desta lista e o Menu monta a dele. Acrescentar um módulo é acrescentar uma
-   linha, em vez de mexer em duas telas que precisam concordar.
-   ========================================================= */
-
-const MODULOS = [
-  {
-    id: 'academia', nome: 'Academia', icone: 'dumbbell', iconeO: 'haltere', sub: 'Treinos da semana',
-    cor: () => corAcademia(),            // única que herda a cor de um treino
-    resumo: () => {
-      if (S.active) return S.active.name + ' em andamento';
-      if (sessionsOn(Date.now()).length) return 'Treino de hoje registrado';
-      if (!S.workouts.length) return 'Monte o primeiro treino';
-      const plano = treinoDoDia(Date.now());
-      if (plano.folga) return 'Descanso marcado para hoje';
-      if (plano.origem !== 'rodizio') return plano.treino.name + ' marcado para hoje';
-      const f = faltamNaSemana(Date.now());
-      if (!f) return 'Meta da semana batida';
-      return f === 1 ? 'Falta 1 treino nesta semana' : 'Faltam ' + f + ' treinos nesta semana';
-    },
-    abrir: () => irParaAba('academia'),
-  },
-  {
-    id: 'rotina', nome: 'Rotina', icone: 'repeat', iconeO: 'repetir', sub: 'O que se repete',
-    cor: () => corMarca(),
-    resumo: () => {
-      const doDia = rotinaDoDia();
-      if (!doDia.length) return S.rotina.length ? 'Nada para hoje' : 'Nenhum item ainda';
-      return rotinaFeitos() + ' de ' + doDia.length + ' cumpridos hoje';
-    },
-    abrir: () => telaRotina(),
-  },
-  {
-    id: 'cronograma', nome: 'Cronograma', icone: 'calendario', iconeO: 'calendario', sub: 'A semana em grade',
-    cor: () => corMarca(),
-    resumo: () => {
-      const { comHora } = agendaDoDia();
-      if (!comHora.length) return 'Nada com hora marcada hoje';
-      return comHora.length + (comHora.length > 1 ? ' compromissos hoje' : ' compromisso hoje')
-        + ' · a partir das ' + comHora[0].hora;
-    },
-    abrir: () => telaCronograma(),
-  },
-  {
-    id: 'tarefas', nome: 'Tarefas', icone: 'tarefas', iconeO: 'tarefas', sub: 'O que tem para fazer',
-    cor: () => corMarca(),
-    resumo: () => {
-      const abertas = pendentesDoDia();
-      const atras = tarefasAtrasadas().length;
-      const partes = [];
-      if (abertas) partes.push(abertas + (abertas > 1 ? ' tarefas hoje' : ' tarefa hoje'));
-      if (atras) partes.push(atras + (atras > 1 ? ' atrasadas' : ' atrasada'));
-      return partes.length ? partes.join(' · ') : 'Nada marcado para hoje';
-    },
-    abrir: () => irParaAba('tarefas'),
-  },
-  {
-    id: 'agua', nome: 'Hidratação', icone: 'gota', iconeO: 'gota', sub: 'Água ao longo do dia',
-    cor: () => corMarca(),
-    resumo: () => fmtLitros(aguaDoDia()) + ' de ' + fmtLitros(metaAgua()) + ' L',
-    abrir: () => irParaAba('agua'),
-  },
-  {
-    id: 'cadernos', nome: 'Cadernos', icone: 'livro', iconeO: 'caderno', sub: 'Anotações e resumos',
-    cor: () => corMarca(),
-    resumo: () => {
-      if (!S.cadernos.length) return 'Nenhum caderno ainda';
-      const n = contaNotas();
-      return S.cadernos.length + (S.cadernos.length > 1 ? ' cadernos' : ' caderno')
-        + ' · ' + n + (n === 1 ? ' anotação' : ' anotações');
-    },
-    abrir: () => telaCadernos(),
-  },
-  {
-    id: 'jogos', nome: 'Jogos', icone: 'jogos', iconeO: 'jogos', sub: 'Sua estante de jogos',
-    cor: () => corMarca(),
-    resumo: () => {
-      if (!S.jogos.length) return 'Estante vazia';
-      const j = contaJogos('jogando');
-      if (j) return j + (j > 1 ? ' jogos em andamento' : ' jogo em andamento');
-      return S.jogos.length + ' na estante · ' + contaJogos('zerado') + ' zerados';
-    },
-    abrir: () => telaJogos(),
-  },
-  {
-    id: 'financeiro', nome: 'Financeiro', icone: 'cofre', iconeO: 'cofre', sub: 'Entradas e saídas',
-    cor: () => corMarca(),
-    resumo: () => 'Entradas e saídas',
-    abrir: () => telaFinanceiro(),
-  },
-  {
-    id: 'metas', nome: 'Metas', icone: 'porquinho', iconeO: 'porquinho', sub: 'Cofrinhos e objetivos',
-    cor: () => corMarca(),
-    resumo: () => (S.metas.length ? fmtBRL(totalGuardado()) + ' guardados' : 'Nenhum cofrinho ainda'),
-    abrir: () => telaMetas(),
-  },
-  {
-    id: 'estudos', nome: 'Estudos', icone: 'livro', iconeO: 'livro', sub: 'Matérias e progresso',
-    cor: () => corMarca(),
-    resumo: () => (S.materias.length ? fmtMin(estudoDaSemana()) + ' nesta semana' : 'Nenhuma matéria ainda'),
-    abrir: () => telaEstudos(),
-  },
-  {
-    id: 'config', nome: 'Configurações', curto: 'Ajustes', icone: 'engrenagem', iconeO: 'ajustes', sub: 'Tema, conta e metas',
-    cor: () => contextAccent(),
-    resumo: () => 'Tema, conta e backup',
-    abrir: () => telaConfig(),
-  },
-];
-
-/* Trocar de aba é trocar a raiz, não empilhar mais uma tela por cima. */
-/* A cor da academia é a do treino que está em pauta: o que está rolando, o que
-   foi registrado hoje ou, na falta dos dois, o sugerido. O atalho do Início e o
-   herói da tela precisam concordar — antes o atalho puxava o último treino
-   registrado e aparecia verde enquanto o herói mostrava o amarelo de hoje. */
-function corAcademia() {
-  if (S.active) return S.active.color;
-  const hoje = sessionsOn(Date.now());
-  if (hoje.length) return hoje[0].color;
-  const plano = treinoDoDia(Date.now());
-  return plano.treino && !plano.folga ? plano.treino.color : contextAccent();
-}
-
-function irParaAba(id) {
-  TAB = id;
-  popToRoot();
-}
-
-function abrirModulo(id) {
-  const m = MODULOS.find((x) => x.id === id);
-  if (!m) return false;
-  m.abrir();
-  return true;
-}
-
-const fmtLitros = (ml) => (ml / 1000).toFixed(ml % 1000 === 0 ? 0 : 1).replace('.', ',');
-
-function saudacao() {
-  const hora = new Date().getHours();
-  if (hora < 5) return 'Boa madrugada';
-  if (hora < 12) return 'Bom dia';
-  if (hora < 18) return 'Boa tarde';
-  return 'Boa noite';
-}
-
-/* =========================================================
-   ABA INÍCIO — atalhos e o dia de hoje
-   ========================================================= */
-
-/* Três números que respondem o dia sem abrir tela nenhuma. Cada um leva a cor
-   do módulo de onde veio — a mesma regra do resto do app. */
-function cartoesDoDia() {
-  const stats = h('<div class="stats"></div>');
-
-  const bebido = aguaDoDia();
-  const metaA = metaAgua();
-  stats.appendChild(cartaoStat('Hidratação', fmtLitros(bebido) + ' L', 'de ' + fmtLitros(metaA) + ' L',
-    corMarca(), bebido / metaA, () => irParaAba('agua')));
-
-  const feitos = treinosNaSemana(inicioDaSemana());
-  const metaT = metaSemanal();
-  const faltam = Math.max(0, metaT - feitos);
-  stats.appendChild(cartaoStat('Academia', feitos + '/' + metaT,
-    faltam ? 'Faltam ' + faltam + (faltam > 1 ? ' treinos nesta semana' : ' treino nesta semana') : 'Meta da semana batida',
-    corAcademia(), feitos / metaT, () => irParaAba('academia')));
-
-  const ent = entradasDoMes();
-  const sai = saidasDoMes();
-  stats.appendChild(cartaoStat('Saldo do mês', fmtBRL(ent - sai),
-    fmtBRL(ent) + ' entrou · ' + fmtBRL(sai) + ' saiu',
-    ent - sai < 0 ? COR_SAIDA : COR_ENTRADA, ent ? sai / ent : 0, () => abrirModulo('financeiro')));
-
-  return stats;
-}
-
-function cartaoStat(rot, valor, sub, cor, pct, aoTocar) {
-  const c = h(`<button class="stat">
-    <div class="stat-rot">${esc(rot)}</div>
-    <b>${esc(valor)}</b>
-    <span>${esc(sub)}</span>
-    <div class="progress mini"><i style="width:${Math.max(0, Math.min(1, pct || 0)) * 100}%"></i></div>
+function faixaAtivo() {
+  const a = S.active;
+  const f = h(`<button class="faixa-ativo">
+    <i></i><b>${esc(a.name)}</b>
+    <span class="relogio">${fmtClock(activeElapsedMs() / 1000)}</span>
+    <em>Voltar ao treino</em>
   </button>`);
-  setAccent(cor, c);
-  c.addEventListener('click', () => { haptic(); aoTocar(); });
-  return c;
+  setAccent(a.color, f);
+  f.addEventListener('click', () => { haptic(); openWorkout(a.workoutId, 'session'); });
+  return f;
 }
 
-/* ---------- o cabeçalho grande ----------
-
-   A data em corpo pequeno, a saudação em corpo de manchete e o nome na cor do
-   contexto. Sem nome cadastrado o destaque cai sobre a hora — "Boa tarde!" —,
-   para o título nunca ficar de uma cor só e o cabeçalho não depender de um
-   dado que talvez ninguém preencha. */
-function cabecalhoInicio() {
-  const nome = String(S.settings.nome || '').trim();
-  const oi = saudacao();
-  const corte = oi.lastIndexOf(' ');
-  const titulo = nome
-    ? esc(oi) + ', <i>' + esc(nome) + '!</i>'
-    : esc(oi.slice(0, corte)) + ' <i>' + esc(oi.slice(corte + 1)) + '!</i>';
-
-  const box = h(`<div class="saudar">
-    <div class="saudar-txt">
-      <div class="saudar-data">${esc(fmtDataLonga(Date.now()))}</div>
-      <h1>${titulo}</h1>
-    </div>
-    <button class="saudar-btn" data-act="conf">${iconO('lapis')}<span>Personalizar</span></button>
-  </div>`);
-  /* A cor do dia, a mesma dos cartões logo abaixo: `contextAccent()` é branco
-     fora do treino, e um destaque branco sobre título branco não destaca. */
-  setAccent(corMarca(), box);
-  acts(box, { conf: () => { haptic(); telaConfig(); } });
-  return box;
-}
-
-/* Cabeça de cartão do painel: rótulo em maiúsculas à esquerda e uma nota curta
-   à direita — o "2 pendentes" do desenho. */
-function pcard(rotulo, nota, cor) {
-  const c = h(`<div class="pcard">
-    <div class="pcard-topo">
-      <div class="pcard-rot">${esc(rotulo)}</div>
-      ${nota ? `<span class="pcard-nota">${esc(nota)}</span>` : ''}
-    </div>
-  </div>`);
-  if (cor) setAccent(cor, c);
-  return c;
-}
-
-/* ---------- ROTINA ----------
-
-   Aqui ficava a lista de tarefas do dia. Tarefa some quando é feita; rotina
-   volta amanhã — e é a que se abre o app para conferir. As tarefas continuam
-   no painel, no cartão dos próximos dias e na aba delas.
-
-   O cartão não mostra o que não vale hoje: um item de segunda e quarta não tem
-   nada a dizer numa terça. */
-function cartaoRotina(screen) {
-  const doDia = rotinaDoDia();
-  const feitos = rotinaFeitos();
-  const c = pcard('Rotina',
-    doDia.length ? feitos + ' de ' + doDia.length : 'nada para hoje',
-    corMarca());
-
-  if (!doDia.length) {
-    c.appendChild(h(`<div class="vazio-tracejado">${S.rotina.length
-      ? 'Nenhum item da rotina cai hoje.'
-      : 'A rotina é o que se repete: tomar creatina, alongar, estudar. Cada item vale nos dias que você escolher.'}</div>`));
-  } else {
-    doDia.slice(0, 6).forEach((i) => c.appendChild(linhaRotina(i, screen)));
-  }
-
-  /* Com itens, o pé leva para a tela e não cria nada: um "+" ali prometeria
-     adicionar. */
-  const add = h(`<button class="pcard-add" data-act="novo">${icon(doDia.length ? 'chev' : 'plus')}<span>${doDia.length ? 'Ver a rotina' : 'Montar a rotina'}</span></button>`);
-  acts(add, { novo: () => { haptic(); telaRotina(); } });
-  c.appendChild(add);
-  return c;
-}
-
-/* ---------- PRÓXIMOS DIAS ---------- */
-function cartaoProximos() {
-  const hojeK = dayKey(Date.now());
-  const proximos = S.tarefas
-    .filter((t) => !t.feito && t.data && t.data > hojeK)
-    .sort(ordemNoTempo)
-    .slice(0, 3);
-
-  const c = pcard('Próximos dias', '', corMarca());
-  if (!proximos.length) {
-    c.appendChild(h('<div class="vazio-tracejado">Nada marcado daqui para a frente.</div>'));
-  } else {
-    c.appendChild(h('<div class="pcard-lead">Para os próximos dias temos:</div>'));
-    proximos.forEach((t) => {
-      const ts = tsDaData(t.data);
-      const d = new Date(ts);
-      const linha = h(`<button class="prox">
-        <div class="prox-dia"><i>${esc(DIAS_CURTO[d.getDay()].toUpperCase())}</i><b>${d.getDate()}</b></div>
-        <div class="prox-txt">
-          <b>${esc(t.titulo)}</b>
-          <span>${esc([t.hora, t.nota].filter(Boolean).join(' · ') || fmtDataLonga(ts))}</span>
-        </div>
-      </button>`);
-      setAccent(corDe(t), linha);
-      linha.addEventListener('click', () => { haptic(); DIA_AGENDA = ts; irParaAba('tarefas'); });
-      c.appendChild(linha);
-    });
-  }
-
-  const ver = h(`<button class="pcard-btn" data-act="ver"><span>Ver todas as tarefas</span>${icon('chev')}</button>`);
-  acts(ver, { ver: () => { haptic(); irParaAba('tarefas'); } });
-  c.appendChild(ver);
-  return c;
-}
-
-/* ---------- TEMPO DE ESTUDO ----------
-   Os mesmos números da tela de Estudos, resumidos: total dos sete dias em
-   destaque, a curva, e embaixo média, recorde e o que falta para a meta. */
-function cartaoEstudo() {
-  const dias = estudoPorDia(7);
-  const total = dias.reduce((a, d) => a + d.min, 0);
-  const recorde = Math.max(0, ...dias.map((d) => d.min));
-  const meta = metaEstudoSemana();
-  const falta = Math.max(0, meta - estudoDaSemana());
-
-  const c = h(`<div class="pcard estudo">
-    <div class="pcard-topo">
-      <div>
-        <div class="pcard-rot">Tempo de estudo</div>
-        <span class="pcard-sub">Últimos 7 dias</span>
-      </div>
-      <div class="estudo-total"><b>${esc(fmtMin(total))}</b><i>total</i></div>
-    </div>
-    <div class="estudo-graf">${graficoArea(dias.map((d) => d.min), { altura: 96 })}</div>
-    <div class="estudo-dows">${dias.map((d) => `<span>${esc(DIAS_CURTO[new Date(d.ts).getDay()])}</span>`).join('')}</div>
-    <div class="estudo-pe">
-      <div><i>Média</i><b>${esc(fmtMin(Math.round(total / 7)))}</b></div>
-      <div><i>Recorde</i><b>${esc(fmtMin(recorde))}</b></div>
-      <div><i>${meta ? 'Falta' : 'Semana'}</i><b>${esc(meta ? fmtMin(falta) : fmtMin(estudoDaSemana()))}</b></div>
-    </div>
-  </div>`);
-  setAccent(corMarca(), c);
-  c.addEventListener('click', () => { haptic(); abrirModulo('estudos'); });
-  return c;
-}
-
-/* ---------- CRONÔMETRO ----------
-
-   O relógio vive fora da tela, como a barra de descanso: montado dentro dela,
-   um refresh por segundo destruiria o que estivesse em foco. Aqui a tela só
-   desenha o visor, e o `globalTick` troca o texto dele. */
-let CRONO_ESTUDO = { rodando: false, desde: 0, acumulado: 0, materia: '' };
-
-const cronoEstudoMs = () => CRONO_ESTUDO.acumulado
-  + (CRONO_ESTUDO.rodando ? Date.now() - CRONO_ESTUDO.desde : 0);
-
-/* O mesmo cartão serve ao Início, à tela de Estudos e à de uma matéria.
-   Começando dentro de uma matéria, o tempo já sai carimbado com ela: encerrar
-   em qualquer tela depois disso vai para o lugar certo sem perguntar duas
-   vezes qual era. */
-function cartaoCronometro(screen, opts) {
-  const o = opts || {};
-  const mat = getMateria(o.materiaId || CRONO_ESTUDO.materia);
-  const rodando = CRONO_ESTUDO.rodando;
-  const c = h(`<div class="pcard crono">
-    <div class="pcard-topo">
-      <div>
-        <div class="pcard-rot">Tempo de estudo</div>
-        <span class="pcard-sub">${esc(mat ? 'Cronômetro · ' + mat.nome : 'Cronômetro rápido')}</span>
-      </div>
-      ${o.semLink ? '' : '<button class="pcard-link" data-act="abrir">Abrir</button>'}
-    </div>
-    <div class="crono-visor">${esc(fmtClock(cronoEstudoMs() / 1000))}</div>
-    <div class="crono-acoes">
-      <button class="pill-btn" data-act="tocar">${icon(rodando ? 'pause' : 'play')}<span>${rodando ? 'Pausar' : 'Iniciar'}</span></button>
-      <button class="icon-btn stroke" data-act="zerar" title="Encerrar">${icon('stop')}</button>
-    </div>
-  </div>`);
-  setAccent(mat ? corDe(mat) : corMarca(), c);
-  acts(c, {
-    abrir: () => abrirModulo('estudos'),
-    tocar: () => {
-      haptic();
-      if (CRONO_ESTUDO.rodando) {
-        CRONO_ESTUDO.acumulado = cronoEstudoMs();
-        CRONO_ESTUDO.rodando = false;
-      } else {
-        CRONO_ESTUDO.desde = Date.now();
-        CRONO_ESTUDO.rodando = true;
-        if (o.materiaId) CRONO_ESTUDO.materia = o.materiaId;
-      }
-      screen.refresh();
-    },
-    zerar: () => { haptic(); encerrarCronoEstudo(screen); },
-  });
-  return c;
-}
-
-/* Encerrar não joga o tempo fora: ele vira minutos numa matéria, que é para
-   onde esse número serve. Abaixo de um minuto não há o que registrar. */
-function encerrarCronoEstudo(screen) {
-  const min = Math.round(cronoEstudoMs() / 60000);
-  const zera = () => {
-    CRONO_ESTUDO = { rodando: false, desde: 0, acumulado: 0, materia: '' };
-    screen.refresh();
-  };
-
-  if (min < 1) { zera(); return; }
-  if (!S.materias.length) {
-    confirmSheet('Zerar o cronômetro?',
-      fmtMin(min) + ' no relógio, mas ainda não há matéria nenhuma para registrar. '
-      + 'Crie uma em Estudos e o tempo passa a ser guardado.',
-      'Zerar', zera);
+/* Começa (ou retoma) um treino e abre a tela dele. É a mesma porta para o
+   cartão de hoje e para as pastas. */
+function iniciarTreino(workoutId) {
+  const w = getWorkout(workoutId);
+  if (!w) { toast('Treino não existe mais'); return; }
+  const abrir = () => { ajustarTravaTela(); haptic(); openWorkout(w.id, 'session'); };
+  if (S.active && S.active.workoutId === w.id) { abrir(); return; }
+  if (!w.exercises.length) { openWorkout(w.id, 'view'); toast('Adicione exercícios primeiro'); return; }
+  if (S.active) {
+    confirmSheet('Trocar de treino?', 'Existe um treino em andamento. Iniciar outro descarta o atual.',
+      'Trocar', () => { REST = null; atualizarBarraDescanso(); startSession(w.id); abrir(); });
     return;
   }
-
-  /* já vem marcada a matéria em que o relógio foi ligado; ainda dá para
-     trocar, porque quem começou errado precisa de conserto e não de aviso */
-  let alvo = (getMateria(CRONO_ESTUDO.materia) || S.materias[0]).id;
-  const box = h(`<div class="form">
-    <h3>Registrar ${esc(fmtMin(min))}</h3>
-    <p class="desc">Em qual matéria?</p>
-    <div class="chips">${S.materias.map((m) => `<button class="chip${m.id === alvo ? ' on' : ''}" data-m="${m.id}">${esc(m.nome)}</button>`).join('')}</div>
-    <div class="sheet-actions">
-      <button class="pill-btn grey" data-x="no">Descartar</button>
-      <button class="pill-btn" data-x="yes">Registrar</button>
-    </div>
-  </div>`);
-  const r = openSheet(box, { center: true });
-  setAccent(corMarca(), box);
-  on(box, '[data-m]', 'click', (e) => {
-    alvo = e.currentTarget.dataset.m;
-    box.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('on', x.dataset.m === alvo));
-    setAccent(corDe(getMateria(alvo)), box);
-  });
-  box.querySelector('[data-x="no"]').addEventListener('click', () => { r.close(); zera(); });
-  box.querySelector('[data-x="yes"]').addEventListener('click', () => {
-    registrarEstudo(alvo, min, '');
-    saveNow();
-    r.close();
-    toast(fmtMin(min) + ' registrados');
-    setTimeout(zera, 120);
-  });
+  startSession(w.id);
+  abrir();
 }
 
-/* ---------- CADERNOS & ANOTAÇÕES ----------
-
-   Aqui morava a grade de atalhos para os módulos — a mesma lista que a coluna
-   lateral mostra inteira no computador e que a cápsula abre no celular. Três
-   caminhos para a mesma coisa, e o terceiro ocupava metade da tela inicial.
-   No lugar dela vai o que só existe aqui: os cadernos mexidos por último. */
-function blocoCadernos() {
-  const box = h(`<div class="atalhos">
-    <div class="atalhos-topo">
-      <div class="pcard-rot">Cadernos &amp; anotações</div>
-      <button class="pcard-link" data-act="todos">Ver todos</button>
-    </div>
-  </div>`);
-  acts(box, { todos: () => { haptic(); telaCadernos(); } });
-
-  if (!S.cadernos.length) {
-    box.appendChild(h('<div class="vazio-tracejado">Nenhum caderno ainda. Um caderno guarda o que não é tarefa nem meta.</div>'));
-    return box;
-  }
-  box.appendChild(estanteDeCadernos(cadernosRecentes(6)));
-  return box;
+function criarTreino() {
+  const w = newWorkout();
+  haptic();
+  openWorkoutEditor(w.id, true);
 }
 
-function renderInicio(el, screen) {
-  const scroll = h('<div class="scroll"></div>');
-  scroll.appendChild(cabecalhoInicio());
-  scroll.appendChild(cartoesDoDia());
+/* Séries feitas e total de uma lista de exercícios. */
+function progressoSeries(exs) {
+  let feitas = 0, total = 0;
+  exs.forEach((e) => e.sets.forEach((s) => { total += 1; if (s.done) feitas += 1; }));
+  return { feitas, total };
+}
 
-  /* O painel do desenho: o dia, o que vem depois e o gráfico de estudo lado a
-     lado no computador, um embaixo do outro no celular. */
-  const painel = h('<div class="painel"></div>');
-  painel.appendChild(cartaoRotina(screen));
-  painel.appendChild(cartaoProximos());
-  painel.appendChild(cartaoEstudo());
-  scroll.appendChild(painel);
+/* "3 × 10 · 70 kg": o exercício resumido pela primeira série válida. */
+function resumoSeries(e) {
+  const val = e.sets.filter(ehValida);
+  const base = val[0] || e.sets[0] || {};
+  const n = val.length || e.sets.length;
+  const partes = [base.reps ? n + ' × ' + base.reps : n + (n === 1 ? ' série' : ' séries')];
+  if (base.peso) partes.push(fmtWeight(base.peso) + ' kg');
+  return partes.join(' · ');
+}
 
-  const baixo = h('<div class="painel dois"></div>');
-  baixo.appendChild(cartaoCronometro(screen));
-  baixo.appendChild(blocoCadernos());
-  scroll.appendChild(baixo);
-
-  el.appendChild(scroll);
+function editarMetaSemanal(screen) {
+  promptSheet('Treinos por semana', String(metaSemanal()), '3', (v) => {
+    S.settings.metaSemanal = Math.min(7, Math.max(1, Math.round(Number(v) || 2)));
+    saveNow(); screen.refresh();
+  });
 }
 
 /* =========================================================
-   ACADEMIA
+   ABA HOJE — o que treinar agora
    ========================================================= */
 
-function renderAcademia(el, screen) {
+function renderHoje(el, screen) {
   const hojeTs = Date.now();
   const selecionado = DIA_SEL;
   const ehHoje = dayKey(selecionado) === dayKey(hojeTs);
+  const doDia = sessionsOn(selecionado);
+  const plano = treinoDoDia(selecionado);
 
-  setAccent(contextAccent(), el);
   const scroll = h('<div class="scroll"></div>');
+  scroll.appendChild(h(secao(fmtDataLonga(selecionado), ehHoje ? 'Hoje' : fmtDate(selecionado))));
+  scroll.appendChild(blocoSemana(selecionado, screen));
 
-  const feitosMeta = treinosNaSemana(inicioDaSemana(selecionado));
-  const metaSem = metaSemanal();
-  scroll.appendChild(h(secaoSub('Academia', 'Treinos', 'Sua constância da semana')));
-  scroll.appendChild(h(`<div class="bloco">
-    <div class="bloco-rot">Meta semanal</div>
-    <div class="meta-linha">${feitosMeta}/${metaSem} treinos</div>
-    <div class="progress mini"><i style="width:${Math.min(100, (feitosMeta / metaSem) * 100)}%"></i></div>
-  </div>`));
+  if (!ehHoje) {
+    const volta = h('<button class="voltar-hoje">Voltar para hoje</button>');
+    volta.addEventListener('click', () => { DIA_SEL = Date.now(); screen.refresh(); });
+    scroll.appendChild(volta);
+  }
 
-  /* ---------- faixa da semana: navega entre os dias ---------- */
-  const domingo = new Date(inicioDaSemana(selecionado));
-  const nomes = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  if (!S.workouts.length && !doDia.length && !S.active) {
+    scroll.appendChild(semTreinos(screen));
+    el.appendChild(scroll);
+    return;
+  }
+
+  /* Um cartão só, que muda de papel: treino rolando, treino registrado ou plano
+     à espera. A cor sai sempre do treino em questão. */
+  if (S.active && ehHoje) scroll.appendChild(heroiAtivo());
+  else if (doDia.length) scroll.appendChild(heroiFeito(doDia, ehHoje));
+  else if (S.workouts.length) scroll.appendChild(heroiPlano(selecionado, plano, ehHoje, screen));
+
+  if (doDia.length) {
+    scroll.appendChild(h('<div class="section-title">O que você fez</div>'));
+    scroll.appendChild(ringsBlock(selecionado));
+    doDia.forEach((sess) => scroll.appendChild(sessionCard(sess, screen)));
+  } else if (!S.active && plano.treino && !plano.folga) {
+    scroll.appendChild(h('<div class="section-title">Exercícios</div>'));
+    scroll.appendChild(linhaDoTempo(plano.treino, screen));
+  }
+  el.appendChild(scroll);
+}
+
+/* A semana num cartão: os sete dias e, embaixo, quanto falta para a meta. */
+function blocoSemana(selecionado, screen) {
+  const hojeTs = Date.now();
+  const box = h('<div class="bloco semana"></div>');
   const week = h('<div class="week"></div>');
-  /* o disco do dia aberto usa a cor do treino dele, casando com o herói logo
-     abaixo em vez de ser um branco solto */
-  const doDiaSel = treinoDoDia(selecionado);
-  setAccent(sessionsOn(selecionado).length
-    ? accentPainel(selecionado)
-    : (doDiaSel.treino ? doDiaSel.treino.color : contextAccent()), week);
+  const doSel = sessionsOn(selecionado);
+  const planoSel = treinoDoDia(selecionado);
+  /* o disco do dia aberto usa a cor do treino dele, casando com o cartão */
+  setAccent(doSel.length ? doSel[0].color
+    : (planoSel.treino ? planoSel.treino.color : contextAccent()), week);
 
+  const domingo = new Date(inicioDaSemana(selecionado));
   for (let i = 0; i < 7; i++) {
     const d = new Date(domingo); d.setDate(domingo.getDate() + i);
     const ts = d.getTime();
     const hoje = dayKey(ts) === dayKey(hojeTs);
     const sel = dayKey(ts) === dayKey(selecionado);
     const futuro = ts > hojeTs && !hoje;
-    const classes = [
-      'day',
-      sel ? 'sel' : '',
-      hoje && !sel ? 'hoje' : '',
-      sessionsOn(ts).length ? 'has' : '',
-      !futuro && !hoje && ehDescanso(ts) ? 'descanso' : '',   // dia que ainda não acabou não é descanso
-      futuro ? 'futuro' : '',
-    ].filter(Boolean).join(' ');
-    /* dia ainda por vir e sem registro mostra, apagadinho, a cor do que está
-       marcado: dá para ler a semana inteira de relance */
-    /* O ponto sai na cor do treino DAQUELE dia. Herdando o acento da faixa,
-       todos os dias apareciam na cor do dia selecionado, o que fazia a semana
-       inteira parecer o mesmo treino. */
     const feitos = sessionsOn(ts);
-    const marcado = (!feitos.length && ts >= hojeTs - 86400000) ? treinoDoDia(ts) : null;
+    const classes = ['day', sel ? 'sel' : '', hoje && !sel ? 'hoje' : '',
+      feitos.length ? 'has' : '',
+      !futuro && !hoje && ehDescanso(ts) ? 'descanso' : '',   // dia que ainda não acabou não é descanso
+      futuro ? 'futuro' : ''].filter(Boolean).join(' ');
+
+    /* O ponto sai na cor do treino DAQUELE dia: cheio quando foi feito, apagado
+       quando está só marcado no plano. */
     let pinta = '';
     if (feitos.length) pinta = ` style="background:${feitos[0].color}"`;
-    else if (marcado && marcado.treino && marcado.origem !== 'rodizio') {
-      pinta = ` style="background:${marcado.treino.color};opacity:.5"`;
+    else if (futuro || hoje) {
+      const m = treinoDoDia(ts);
+      if (m.treino && m.origem !== 'rodizio') pinta = ` style="background:${m.treino.color};opacity:.5"`;
     }
     const dia = h(`<button class="${classes}">
-      <div class="dow">${nomes[i]}</div>
+      <div class="dow">${DIAS_CURTO[i]}</div>
       <div class="num">${d.getDate()}</div>
       <div class="dot"${pinta}></div>
     </button>`);
@@ -863,177 +356,140 @@ function renderAcademia(el, screen) {
     if (Math.abs(dx) < 45) return;
     const alvo = new Date(selecionado);
     alvo.setDate(alvo.getDate() + (dx > 0 ? -7 : 7));
-    DIA_SEL = alvo.getTime() > hojeTs ? hojeTs : alvo.getTime();
+    DIA_SEL = Math.min(alvo.getTime(), hojeTs);
     haptic(); screen.refresh();
   }, { passive: true });
-  scroll.appendChild(week);
+  box.appendChild(week);
 
-  if (!ehHoje) {
-    const volta = h(`<button class="voltar-hoje">${esc(fmtDataLonga(selecionado))} · voltar para hoje</button>`);
-    volta.addEventListener('click', () => { DIA_SEL = hojeTs; screen.refresh(); });
-    scroll.appendChild(volta);
-  }
-
-  /* ---------- o cartão do dia ----------
-     Um herói só, que muda de papel conforme o estado: treino rolando, treino
-     registrado ou plano à espera. Antes eram três cartões empilhados dizendo
-     quase a mesma coisa. A cor sai sempre do treino em questão. */
-  const doDia = sessionsOn(selecionado);
-  const feitosSemana = treinosNaSemana(inicioDaSemana(selecionado));
+  const ini = inicioDaSemana(selecionado);
+  const feitos = treinosNaSemana(ini);
   const meta = metaSemanal();
+  const faltam = Math.max(0, meta - feitos);
+  const atual = ini === inicioDaSemana(hojeTs);
+  const texto = !faltam ? 'Meta batida'
+    : (atual ? (faltam === 1 ? 'Falta 1 treino' : 'Faltam ' + faltam + ' treinos') : 'Meta não batida');
+  const pe = h(`<button class="semana-pe" title="Mudar a meta">
+    <span class="semana-txt"><b class="meta-linha">${feitos} de ${meta}</b><i>${esc(texto)}</i></span>
+    <span class="progress mini"><i style="width:${Math.min(100, (feitos / meta) * 100)}%"></i></span>
+  </button>`);
+  pe.addEventListener('click', () => { haptic(); editarMetaSemanal(screen); });
+  box.appendChild(pe);
+  return box;
+}
 
-  if (S.active) {
-    const a = S.active;
-    const card = h(heroi({
-      sobrancelha: 'Em andamento',
-      titulo: a.name,
-      numero: a.exercises.length + ' exercícios',
-      nota: 'Toque para continuar de onde parou',
-    }));
-    setAccent(a.color, card);
-    card.addEventListener('click', () => openWorkout(a.workoutId, 'session'));
-    scroll.appendChild(card);
-  } else if (doDia.length) {
-    const sess = doDia[0];
-    const card = h(heroi({
-      sobrancelha: ehHoje ? 'Treino de hoje' : 'Treino do dia',
-      titulo: sess.name,
-      numero: sess.sets + ' séries · ' + fmtNum(sess.volume) + ' kg',
-      nota: doDia.length > 1 ? doDia.length + ' treinos neste dia' : 'Registrado · toque para ver',
-    }));
-    setAccent(sess.color, card);
-    card.addEventListener('click', () => openSessionDetail(sess.id));
-    scroll.appendChild(card);
-  } else if (S.workouts.length) {
-    const plano = doDiaSel;
-    const w = plano.treino;
-    const rotulo = {
-      dia: ehHoje ? 'Treino de hoje' : 'Marcado para o dia',
-      semana: DIAS_SEMANA[new Date(selecionado).getDay()],
-      rodizio: ehHoje ? 'Sugestão de hoje' : 'Sugestão do dia',
-    }[plano.origem];
-
-    const card = h(plano.folga
-      ? heroi({
-        sobrancelha: rotulo,
-        titulo: 'Descanso',
-        numero: 'Folga marcada no seu plano',
-        nota: ehHoje ? 'Dá para treinar mesmo assim: toque para escolher' : '',
-      })
-      : heroi({
-        sobrancelha: rotulo,
-        titulo: w.name,
-        numero: w.exercises.length + ' exercícios · ' + w.exercises.reduce((n, e) => n + e.sets.length, 0) + ' séries',
-        nota: plano.origem === 'rodizio'
-          ? 'Sem plano para este dia — este é o que está há mais tempo parado'
-          : (ehHoje ? 'Seu plano está pronto para começar' : 'Nada foi registrado neste dia'),
-      }));
-    setAccent(plano.folga ? contextAccent() : w.color, card);
-
-    /* Trocar só este dia sem mexer na rotina: é o caso da semana que sai do
-       script, e por isso mora no próprio cartão em vez de numa tela à parte. */
-    const trocar = h(`<button class="hero-menu" aria-label="Trocar treino do dia">${icon('dots')}</button>`);
-    trocar.addEventListener('click', (e) => {
-      e.stopPropagation();
-      trocarTreinoDoDia(selecionado, screen, trocar);
-    });
-    card.appendChild(trocar);
-
-    if (!plano.folga) card.addEventListener('click', () => openWorkout(w.id, 'view'));
-    else card.addEventListener('click', () => trocarTreinoDoDia(selecionado, screen, trocar));
-    scroll.appendChild(card);
+function semTreinos(screen) {
+  const box = h(`<div><div class="empty">${icon('dumbbell')}<b>Nenhum treino montado</b>Monte seu primeiro treino para começar a anotar cargas.</div></div>`);
+  const criar = h('<button class="pill-btn largo" data-act="criar">Montar meu primeiro treino</button>');
+  criar.addEventListener('click', criarTreino);
+  box.appendChild(criar);
+  if (cloudConfigurado() && !cloudLogado()) {
+    const volta = h('<button class="pill-btn soft largo">Já tenho conta — restaurar treinos</button>');
+    volta.addEventListener('click', () => telaLogin(screen));
+    box.appendChild(volta);
   }
+  return box;
+}
 
-  scroll.appendChild(h(`<div class="acoes">
-    <button class="acao" data-act="evolucao">${iconO('grafico')}Ver evolução</button>
-    <button class="acao" data-act="semana">${iconO('calendario')}Editar semana</button>
-    <button class="acao" data-act="lista">${iconO('lista')}Meus treinos</button>
-    <button class="acao" data-act="metaSemana">${feitosSemana}/${meta} nesta semana</button>
-  </div>`));
-  acts(scroll, {
-    evolucao: () => telaResumo(),
-    semana: () => telaPlanoSemana(),
-    lista: () => openWorkoutsSheet(),
-    metaSemana: () => promptSheet('Treinos por semana', String(meta), '2', (v) => {
-      S.settings.metaSemanal = Math.max(1, Math.round(Number(v) || 2));
-      saveNow(); screen.refresh();
-    }),
+function heroiAtivo() {
+  const a = S.active;
+  const p = progressoSeries(a.exercises);
+  const card = h(heroi({
+    sobrancelha: a.running ? 'Em andamento' : 'Pausado',
+    titulo: a.name,
+    numero: `<span class="relogio">${fmtClock(activeElapsedMs() / 1000)}</span> · ${p.feitas} de ${p.total} séries`,
+    acao: 'Continuar treino',
+  }));
+  setAccent(a.color, card);
+  card.addEventListener('click', () => iniciarTreino(a.workoutId));
+  return card;
+}
+
+function heroiFeito(doDia, ehHoje) {
+  const sess = doDia[0];
+  const card = h(heroi({
+    sobrancelha: ehHoje ? 'Treino feito' : 'Treino do dia',
+    titulo: sess.name,
+    numero: sess.sets + ' séries · ' + fmtNum(sess.volume) + ' kg',
+    nota: doDia.length > 1 ? doDia.length + ' treinos neste dia' : 'Toque para ver o registro',
+  }));
+  setAccent(sess.color, card);
+  card.addEventListener('click', () => openSessionDetail(sess.id));
+  return card;
+}
+
+function heroiPlano(ts, plano, ehHoje, screen) {
+  const w = plano.treino;
+  const rotulo = {
+    dia: ehHoje ? 'Treino de hoje' : 'Marcado para o dia',
+    semana: 'Plano de ' + DIAS_SEMANA[new Date(ts).getDay()].toLowerCase(),
+    rodizio: 'Sugestão',
+  }[plano.origem];
+
+  const card = h(plano.folga
+    ? heroi({
+      sobrancelha: rotulo, titulo: 'Descanso', numero: 'Folga marcada no seu plano',
+      acao: ehHoje ? 'Treinar mesmo assim' : '', acaoIcone: '',
+    })
+    : heroi({
+      sobrancelha: rotulo, titulo: w.name,
+      numero: w.exercises.length + ' exercícios · ' + progressoSeries(w.exercises).total + ' séries',
+      nota: ehHoje ? (plano.origem === 'rodizio' ? 'O que está há mais tempo parado' : '') : 'Nada foi registrado neste dia',
+      acao: ehHoje ? 'Iniciar treino' : '',
+    }));
+  setAccent(plano.folga ? contextAccent() : w.color, card);
+
+  /* Trocar só este dia sem mexer no plano: mora no próprio cartão. */
+  const trocar = h(`<button class="hero-menu" aria-label="Trocar treino do dia">${iconO('repetir')}</button>`);
+  trocar.addEventListener('click', (e) => {
+    e.stopPropagation();
+    trocarTreinoDoDia(ts, screen, trocar);
   });
+  card.appendChild(trocar);
 
-  /* ---------- o dia selecionado ---------- */
-  if (doDia.length) {
-    /* dia com treino: os números e o que foi feito */
-    scroll.appendChild(h(secao('Registro do dia', 'O que você fez')));
-    scroll.appendChild(ringsBlock(selecionado));
-    doDia.forEach((sess) => scroll.appendChild(sessionCard(sess, screen)));
-    scroll.appendChild(h(`<div class="bloco"><div class="bloco-rot">Histórico</div>
-      <div class="hist-linha">${S.sessions.length} treino(s) registrados no total</div></div>`));
+  const acao = card.querySelector('.hero-acao');
+  if (plano.folga) {
+    card.addEventListener('click', () => trocarTreinoDoDia(ts, screen, trocar));
   } else {
-    /* dia sem treino: o que dá para fazer */
-    if (S.workouts.length) {
-      const w = doDiaSel.treino;
-      if (w && !doDiaSel.folga) {
-        scroll.appendChild(h(secao('Plano do dia', 'Seus exercícios')));
-        scroll.appendChild(linhaDoTempo(w, screen));
-      }
-      scroll.appendChild(h(`<div class="section-title">${w && !doDiaSel.folga ? 'Outros treinos' : 'Seus treinos'}</div>`));
-      const grid = h('<div class="folders"></div>');
-      S.workouts
-        .filter((x) => doDiaSel.folga || !w || x.id !== w.id)
-        .forEach((x) => grid.appendChild(folderCard(x, screen)));
-      if (grid.children.length) scroll.appendChild(grid);
-      else scroll.lastChild.remove();
-    } else {
-      if (cloudConfigurado() && !cloudLogado()) {
-        const volta = h('<button class="pill-btn soft" style="margin:8px 16px 4px;width:calc(100% - 32px)">Já tenho conta — restaurar treinos</button>');
-        volta.addEventListener('click', () => telaLogin(screen));
-        scroll.appendChild(volta);
-      }
-      scroll.appendChild(h(`<div class="empty">${icon('dumbbell')}<b>Nenhum treino montado</b>Monte seu primeiro treino para começar a anotar cargas.</div>`));
-      const criar = h('<button class="pill-btn" data-act="criar" style="margin:0 16px;width:calc(100% - 32px)">Montar meu primeiro treino</button>');
-      criar.addEventListener('click', () => { haptic(); openWorkoutsSheet(); });
-      scroll.appendChild(criar);
-    }
+    if (acao) acao.addEventListener('click', (e) => { e.stopPropagation(); iniciarTreino(w.id); });
+    card.addEventListener('click', () => openWorkout(w.id, 'view'));
+  }
+  return card;
+}
 
-    /* Não há o que marcar: o dia sem treino já é descanso. O que vale dizer é
-       se a semana está de pé, porque é a meta semanal que segura a ofensiva. */
-    if (S.sessions.length) {
-      const faltam = faltamNaSemana(selecionado);
-      const restam = faltam === 1 ? 'Falta 1 treino' : 'Faltam ' + faltam + ' treinos';
-      const semana = ehHoje ? 'nesta semana' : 'na semana dele';
-      /* hoje ainda pode virar treino, então não é chamado de descanso */
-      const texto = faltam
-        ? (ehHoje ? `${restam} nesta semana para a ofensiva não cair.`
-                  : `Dia de descanso. ${restam} ${semana} — a ofensiva cai aqui.`)
-        : (ehHoje ? 'A semana já bateu a meta. A ofensiva está garantida.'
-                  : 'Dia de descanso. A semana bateu a meta, a ofensiva segue.');
-      const aviso = h(`<div class="descanso-aviso${faltam ? ' alerta' : ''}">
-        ${icon(faltam ? 'info' : 'check')}
-        <span>${esc(texto)}</span>
-      </div>`);
-      if (!faltam) {
-        const v = aviso.querySelector('svg');
-        if (v) {
-          v.style.fill = 'none';
-          v.style.stroke = 'currentColor';
-          v.style.strokeWidth = '2.6';
-          v.style.strokeLinecap = 'round';
-          v.style.strokeLinejoin = 'round';
-        }
-      }
-      scroll.appendChild(aviso);
-    }
+/* =========================================================
+   ABA TREINOS — os treinos montados e o plano da semana
+   ========================================================= */
+
+function renderTreinos(el, screen) {
+  const scroll = h('<div class="scroll"></div>');
+  const topo = h(`<div class="sec-linha">${secao('Sua rotina', 'Treinos')}
+    <button class="icon-btn" data-act="novo" aria-label="Novo treino">${icon('plus')}</button></div>`);
+  acts(topo, { novo: criarTreino });
+  scroll.appendChild(topo);
+
+  if (!S.workouts.length) {
+    scroll.appendChild(semTreinos(screen));
+    el.appendChild(scroll);
+    return;
   }
 
-  /* ---------- histórico completo ---------- */
-  if (S.sessions.length) {
-    const todos = h(`<div class="acoes" style="padding-top:12px">
-      <button class="acao" data-act="hist">${iconO('lista')}Todos os registros · ${S.sessions.length}</button>
-    </div>`);
-    acts(todos, { hist: () => openHistorico() });
-    scroll.appendChild(todos);
-  }
+  const hojeDow = new Date().getDay();
+  const semana = h(`<button class="bloco plano-resumo">
+    <div class="bloco-rot">Plano da semana<em>Editar</em></div>
+    <div class="plano-dias">${DIAS_CURTO.map((nome, dow) => {
+    const v = planoDaSemana(dow);
+    const w = v && v !== FOLGA ? getWorkout(v) : null;
+    return `<div class="${dow === hojeDow ? 'hoje' : ''}"><i>${nome}</i>
+        <u${w ? ` style="background:${w.color}"` : ` class="${v === FOLGA ? 'folga' : 'livre'}"`}></u>
+        <span>${esc(w ? w.name : (v === FOLGA ? 'folga' : '—'))}</span></div>`;
+  }).join('')}</div>
+  </button>`);
+  semana.addEventListener('click', () => { haptic(); telaPlanoSemana(); });
+  scroll.appendChild(semana);
 
+  const grid = h('<div class="folders"></div>');
+  S.workouts.forEach((w) => grid.appendChild(folderCard(w, screen)));
+  scroll.appendChild(grid);
   el.appendChild(scroll);
 }
 
@@ -1054,8 +510,8 @@ function menuDeTreinos(ancora, atual, extras, aoEscolher) {
 /* Troca o treino de UM dia, sem tocar na rotina. Voltar ao plano é apagar a
    troca, não escolher de novo o que o molde já dizia. */
 function trocarTreinoDoDia(ts, screen, ancora) {
-  const extras = [{ label: 'Descanso', valor: FOLGA, icone: 'gota' }];
-  if (planoAvulso(ts)) extras.push({ label: 'Seguir o plano da semana', valor: '', icone: 'repeat' });
+  const extras = [{ label: 'Descanso', valor: FOLGA, icone: 'lua' }];
+  if (planoAvulso(ts)) extras.push({ label: 'Seguir o plano da semana', valor: '', icone: 'repetir' });
   menuDeTreinos(ancora, planoAvulso(ts), extras, (valor) => {
     definirPlanoDoDia(ts, valor);
     haptic();
@@ -1073,8 +529,8 @@ function telaPlanoSemana() {
     el.appendChild(navBar('Plano da semana'));
 
     const scroll = h('<div class="scroll"></div>');
-    scroll.appendChild(h(secao('Academia', 'Sua rotina')));
-    scroll.appendChild(h(`<div class="hint" style="padding-bottom:14px">Marque o treino de cada dia da semana. Vale toda semana; para mudar só um dia, use o ⋯ no cartão daquele dia.</div>`));
+    scroll.appendChild(h(secao('Treinos', 'Sua rotina')));
+    scroll.appendChild(h(`<div class="hint" style="padding-bottom:14px">Marque o treino de cada dia da semana. Vale toda semana; para mudar só um dia, use o botão de troca no cartão da aba Hoje.</div>`));
 
     if (!S.workouts.length) {
       scroll.appendChild(h(`<div class="empty">${icon('dumbbell')}<b>Nenhum treino montado</b>Monte seus treinos primeiro; depois eles aparecem aqui para você distribuir na semana.</div>`));
@@ -1099,7 +555,7 @@ function telaPlanoSemana() {
       linha.querySelector('.plano-cor').style.background = w ? w.color : 'var(--fill-2)';
       linha.addEventListener('click', () => {
         menuDeTreinos(linha, marcado, [
-          { label: 'Descanso', valor: FOLGA, icone: 'gota' },
+          { label: 'Descanso', valor: FOLGA, icone: 'lua' },
           { label: 'Deixar livre', valor: '', icone: 'fechar' },
         ], (v) => { definirPlanoSemanal(dow, v); haptic(); screen.refresh(); });
       });
@@ -1109,7 +565,7 @@ function telaPlanoSemana() {
     const marcados = (S.settings.planoSemanal || []).filter((v) => v && v !== FOLGA).length;
     scroll.appendChild(h(`<div class="hint" style="padding-top:16px">${marcados
       ? marcados + (marcados === 1 ? ' dia de treino marcado' : ' dias de treino marcados')
-        + ' — a meta da semana continua sendo ' + metaSemanal() + ', e é ela que segura a ofensiva.'
+        + ' — a meta da semana é ' + metaSemanal() + '.'
       : 'Nenhum dia marcado ainda: o app segue sugerindo o treino que está há mais tempo parado.'}</div>`));
 
     const limpar = h('<button class="acao" style="margin:6px 16px">Apagar o plano</button>');
@@ -1229,7 +685,7 @@ function sessionCard(s, screen) {
     open: () => openSessionDetail(s.id),
     menu: () => actionSheet(s.name, [
       { label: 'Ver detalhes', icon: 'chart', onClick: () => openSessionDetail(s.id) },
-      { label: 'Repetir este treino', icon: 'repeat', onClick: () => { const w = getWorkout(s.workoutId); if (w) { startSession(w.id); openWorkout(w.id, 'session'); } else toast('Treino não existe mais'); } },
+      { label: 'Repetir este treino', icon: 'repeat', onClick: () => iniciarTreino(s.workoutId) },
       { label: 'Apagar registro', icon: 'trash', danger: true, onClick: () => confirmSheet('Apagar registro?', 'O treino salvo será removido do histórico.', 'Apagar', () => { S.sessions = S.sessions.filter((x) => x.id !== s.id); saveNow(); screen.refresh(); }) },
     ]),
   });
@@ -1238,63 +694,65 @@ function sessionCard(s, screen) {
 }
 
 /* =========================================================
-   RESUMO DA ACADEMIA
+   ABA EVOLUÇÃO
    ========================================================= */
 
-function telaResumo() {
-  pushScreen(renderResumo, { name: 'resumo' });
+function cartaoStat(rot, valor, sub) {
+  return `<div class="stat"><div class="stat-rot">${esc(rot)}</div><b>${esc(valor)}</b><span>${esc(sub)}</span></div>`;
 }
 
-function renderResumo(el) {
-  setAccent(contextAccent(), el);
-  el.appendChild(navBar('Resumo'));
+function renderEvolucao(el, screen) {
   const scroll = h('<div class="scroll"></div>');
-  scroll.appendChild(h(secao('Academia', 'Sua evolução')));
+  scroll.appendChild(h(secao('Seu progresso', 'Evolução')));
 
-  const total = S.sessions.length;
+  if (!S.sessions.length) {
+    scroll.appendChild(h(`<div class="empty">${icon('chart')}<b>Nada para mostrar ainda</b>Conclua o primeiro treino e os gráficos começam a aparecer aqui.</div>`));
+    el.appendChild(scroll);
+    return;
+  }
+
   const volTotal = S.sessions.reduce((a, s) => a + s.volume, 0);
   const tempo = S.sessions.reduce((a, s) => a + s.durationSec, 0);
-
-  scroll.appendChild(h(`<div class="card">
-    <div class="plan-foot" style="margin-bottom:14px"><span>Total de treinos</span><span>${total}</span></div>
-    <div class="plan-foot" style="margin-bottom:14px"><span>Volume acumulado</span><span>${fmtNum(volTotal)} kg</span></div>
-    <div class="plan-foot" style="margin-bottom:14px"><span>Tempo na academia</span><span>${Math.round(tempo / 3600)} h</span></div>
-    <div class="plan-foot"><span>Treinos nesta semana</span><span>${treinosNaSemana(inicioDaSemana())} de ${metaSemanal()}</span></div>
+  scroll.appendChild(h(`<div class="stats">
+    ${cartaoStat('Treinos', String(S.sessions.length), 'no total')}
+    ${cartaoStat('Volume', fmtNum(volTotal), 'kg levantados')}
+    ${cartaoStat('Tempo', Math.round(tempo / 3600) + ' h', 'treinando')}
   </div>`));
 
-  /* volume das últimas 12 sessões */
-  const ult = S.sessions.slice(0, 12).reverse();
-  scroll.appendChild(h('<div class="section-title">Volume por treino</div>'));
-  /* O gráfico junta treinos diferentes: a linha fica neutra e cada ponto leva a
-     cor do treino que o gerou, em vez de tudo herdar a cor do último. */
-  const chart = h(`<div class="chart-card">${ult.length
-    ? sparkline(ult.map((s) => s.volume), {
-      w: 320, h: 170, pad: 18, dots: true, raioDot: 4.5, stroke: 1.8,
-      corLinha: 'var(--txt-3)',        /* a linha só liga; a cor está nos pontos */
-      cores: ult.map((s) => s.color),
-    })
-    : `<div class="chart-empty">${icon('chart')}Sem dados ainda</div>`}</div>`);
-  scroll.appendChild(chart);
+  /* ---------- constância ---------- */
+  const semanas = treinosPorSemana(8);
+  const meta = metaSemanal();
+  const teto = Math.max(meta, ...semanas.map((x) => x.dias));
+  scroll.appendChild(h('<div class="section-title">Treinos por semana</div>'));
+  scroll.appendChild(h(`<div class="bloco semanas">
+    <div class="semanas-graf">
+      <u style="bottom:${(meta / teto) * 100}%"><i>meta ${meta}</i></u>
+      ${semanas.map((x) => `<div class="${x.dias >= meta ? 'bateu' : ''}"><b>${x.dias || ''}</b><i style="height:${(x.dias / teto) * 100}%"></i></div>`).join('')}
+    </div>
+    <div class="semanas-rot">${semanas.map((x, i) => {
+    const d = new Date(x.ini);
+    return `<span>${i === semanas.length - 1 ? 'atual' : d.getDate() + '/' + (d.getMonth() + 1)}</span>`;
+  }).join('')}</div>
+  </div>`));
 
-  /* séries por grupo muscular na semana */
-  const desde = inicioDaSemana();
-  const porGrupo = seriesPorGrupo(desde);
+  /* ---------- séries por grupo muscular na semana ---------- */
+  const porGrupo = seriesPorGrupo(inicioDaSemana());
   scroll.appendChild(h('<div class="section-title">Séries por grupo nesta semana</div>'));
   if (!porGrupo.length) {
     scroll.appendChild(h('<div class="hint" style="padding-bottom:12px">Nenhum treino registrado nesta semana ainda.</div>'));
   } else {
     scroll.appendChild(h(`<div class="hint" style="padding-bottom:10px">Só séries válidas. A faixa de ${SERIES_MIN} a ${SERIES_MAX} séries semanais por grupo é a referência mais citada para hipertrofia.</div>`));
-    const caixa = h('<div class="grupos"></div>');   // agregado de vários treinos: fica neutro
-    const teto = Math.max(SERIES_MAX, ...porGrupo.map((g) => g.series));
+    const caixa = h('<div class="grupos"></div>');
+    const max = Math.max(SERIES_MAX, ...porGrupo.map((g) => g.series));
     porGrupo.forEach((g) => {
       const nivel = g.series < SERIES_MIN ? 'baixo' : (g.series > SERIES_MAX ? 'alto' : 'ok');
       const rotulo = { baixo: 'abaixo da faixa', ok: 'na faixa', alto: 'acima da faixa' }[nivel];
       caixa.appendChild(h(`<div class="grupo-row">
         <div class="grupo-nome">${esc(g.grupo)}<i>${g.frequencia}× na semana</i></div>
         <div class="grupo-barra">
-          <i style="width:${(g.series / teto) * 100}%" class="${nivel}"></i>
-          <u style="left:${(SERIES_MIN / teto) * 100}%"></u>
-          <u style="left:${(SERIES_MAX / teto) * 100}%"></u>
+          <i style="width:${(g.series / max) * 100}%" class="${nivel}"></i>
+          <u style="left:${(SERIES_MIN / max) * 100}%"></u>
+          <u style="left:${(SERIES_MAX / max) * 100}%"></u>
         </div>
         <div class="grupo-n ${nivel}" title="${rotulo}">${g.series}</div>
       </div>`));
@@ -1302,44 +760,105 @@ function renderResumo(el) {
     scroll.appendChild(caixa);
   }
 
-  /* recordes por exercício */
-  const recordes = {};
-  S.sessions.forEach((s) => s.exercises.forEach((e) => {
-    e.sets.forEach((st) => {
-      if (!ehValida(st)) return;          // aquecimento, feeder e PAP não viram recorde
-      const p = Number(st.peso) || 0;
-      if (!p) return;
-      if (!recordes[e.exId] || p > recordes[e.exId].peso) {
-        recordes[e.exId] = { nome: e.nome, peso: p, reps: Number(st.reps) || 0, date: s.date, color: s.color };
-      }
-    });
-  }));
-  const lista = Object.values(recordes).sort((a, b) => b.date - a.date).slice(0, 12);
-  if (lista.length) {
-    scroll.appendChild(h('<div class="section-title">Recordes de carga</div>'));
-    lista.forEach((r) => {
-      const row = h(`<div class="ex-item"><div class="name">${esc(r.nome)}</div>
-        <div style="font-weight:700;color:var(--accent)">${fmtWeight(r.peso)} kg × ${r.reps}</div></div>`);
-      setAccent(r.color, row);
-      scroll.appendChild(row);
-    });
+  /* ---------- volume por treino ----------
+     O gráfico junta treinos diferentes: a linha fica neutra e cada ponto leva a
+     cor do treino que o gerou. */
+  const ult = S.sessions.slice(0, 12).reverse();
+  scroll.appendChild(h('<div class="section-title">Volume dos últimos treinos</div>'));
+  scroll.appendChild(h(`<div class="chart-card">${sparkline(ult.map((s) => s.volume), {
+    w: 320, h: 170, pad: 18, dots: true, raioDot: 4.5, stroke: 1.8,
+    corLinha: 'var(--txt-3)', cores: ult.map((s) => s.color),
+  })}</div>`));
+
+  /* ---------- registros ---------- */
+  scroll.appendChild(h('<div class="section-title">Últimos registros</div>'));
+  S.sessions.slice(0, 3).forEach((s) => scroll.appendChild(sessionCard(s, screen)));
+  if (S.sessions.length > 3) {
+    const todos = h(`<div class="acoes"><button class="acao" data-act="hist">${iconO('lista')}Todos os registros · ${S.sessions.length}</button></div>`);
+    acts(todos, { hist: () => openHistorico() });
+    scroll.appendChild(todos);
   }
 
+  /* ---------- melhor carga por exercício ---------- */
+  const feitos = exerciciosFeitos();
+  const LIMITE = 8;
+  scroll.appendChild(h('<div class="section-title">Recordes de carga</div>'));
+  const lista = h('<div class="recordes"></div>');
+  const desenhar = (n) => {
+    lista.innerHTML = '';
+    feitos.slice(0, n).forEach((x) => {
+      const row = h(`<button class="ex-item">
+        ${exThumb(x.exId, x.grupo, x.equip, 'round')}
+        <div class="name">${esc(x.nome)}<small>${esc(fmtDate(x.date))}</small></div>
+        <div class="recorde">${x.peso ? fmtWeight(x.peso) + ' kg × ' + x.reps : x.reps + ' reps'}</div>
+        ${icon('chev').replace('<svg', '<svg class="chev"')}
+      </button>`);
+      setAccent(x.color, row);
+      row.addEventListener('click', () => { haptic(); telaEvolucaoExercicio(x.exId); });
+      lista.appendChild(row);
+    });
+    if (feitos.length > n) {
+      const mais = h(`<div class="acoes" style="padding-top:12px"><button class="acao">Ver todos · ${feitos.length}</button></div>`);
+      mais.querySelector('button').addEventListener('click', () => desenhar(feitos.length));
+      lista.appendChild(mais);
+    }
+  };
+  desenhar(LIMITE);
+  scroll.appendChild(lista);
   el.appendChild(scroll);
 }
 
-/* =========================================================
-   CONFIGURAÇÕES
-   ========================================================= */
+/* A história de um exercício só: a curva da carga estimada e cada vez que ele
+   foi feito, série a série. */
+function telaEvolucaoExercicio(exId) {
+  pushScreen((el) => {
+    const dados = exerciciosFeitos().find((x) => x.exId === exId);
+    if (!dados) { el.appendChild(navBar('Exercício')); return; }
+    setAccent(dados.color, el);
+    el.appendChild(navBar(dados.nome));
+    const scroll = h('<div class="scroll"></div>');
+    scroll.appendChild(graficoCarga(exId));
 
-function telaConfig() {
-  pushScreen(renderConfig, { name: 'config' });
+    scroll.appendChild(h('<div class="section-title">Todas as vezes</div>'));
+    S.sessions.forEach((s) => s.exercises.filter((e) => e.exId === exId).forEach((e) => {
+      const validas = e.sets.filter(ehValida);
+      if (!validas.length) return;
+      const linha = h(`<button class="ex-item">
+        <div class="name">${esc(validas.map((x) => fmtWeight(x.peso) + '×' + x.reps).join('  ·  '))}
+          <small>${esc(fmtDate(s.date) + ' · ' + s.name)}</small></div>
+        ${icon('chev').replace('<svg', '<svg class="chev"')}
+      </button>`);
+      linha.addEventListener('click', () => openSessionDetail(s.id));
+      scroll.appendChild(linha);
+    }));
+    el.appendChild(scroll);
+  }, { name: 'evolucao-exercicio' });
 }
 
-function renderConfig(el, screen) {
-  setAccent(contextAccent(), el);
-  el.appendChild(navBar('Configurações'));
+/* Curva da carga estimada (1RM de Epley) de um exercício. */
+function graficoCarga(exId) {
+  const hist = exerciseHistory(exId);
+  if (hist.length < 2) {
+    const last = hist[0];
+    return h(`<div class="chart-card baixo"><div class="chart-empty">${icon('chart')}
+      ${last ? `Último: ${fmtWeight(last.topPeso)} kg × ${last.topReps}` : 'Registre 2 treinos para ver a evolução'}</div></div>`);
+  }
+  const tend = tendenciaCarga(exId, 30);
+  const seta = tend ? (tend.delta > 0 ? '+' : '') + fmtWeight(Math.round(tend.delta * 10) / 10) + ' kg em 30 dias' : '';
+  return h(`<div class="chart-card">
+    ${sparkline(hist.map((x) => x.rm), { w: 320, h: 170, pad: 20, dots: true })}
+    <div class="chart-badge">Carga estimada • ${hist[hist.length - 1].rm} kg</div>
+    ${tend ? `<div class="chart-tend ${tend.delta >= 0 ? 'sobe' : 'desce'}">${esc(seta)}</div>` : ''}
+  </div>`);
+}
+
+/* =========================================================
+   ABA AJUSTES
+   ========================================================= */
+
+function renderAjustes(el, screen) {
   const scroll = h('<div class="scroll"></div>');
+  scroll.appendChild(h(secao('GymNotion', 'Ajustes')));
 
   const row = (label, value, act, nota) => {
     const r = h(`<button class="ex-item" style="width:100%;align-items:flex-start;text-align:left">
@@ -1351,34 +870,23 @@ function renderConfig(el, screen) {
     return r;
   };
 
-  scroll.appendChild(h('<div class="section-title">Aparência</div>'));
-  scroll.appendChild(row('Cor do app', esquemaAtual().nome, () => escolherEsquema(screen),
-    'Vale para todas as telas; a cor de cada treino continua sendo dele'));
-  scroll.appendChild(row('Tema', temaAtual().nome, () => telaTemas(screen), temaAtual().desc));
-
-  scroll.appendChild(h('<div class="section-title">Ajustes</div>'));
-  scroll.appendChild(row('Seu nome', S.settings.nome || 'não informado', () =>
-    promptSheet('Como quer ser chamado?', String(S.settings.nome || ''), 'Seu nome', (v) => {
-      S.settings.nome = String(v || '').trim().slice(0, 24); saveNow(); screen.refresh();
-    }), 'Aparece na saudação do Início'));
+  scroll.appendChild(h('<div class="section-title">Treino</div>'));
+  scroll.appendChild(row('Meta semanal', metaSemanal() + (metaSemanal() === 1 ? ' treino' : ' treinos'),
+    () => editarMetaSemanal(screen), 'Quantos dias você quer treinar por semana'));
+  scroll.appendChild(row('Descanso padrão', S.settings.restDefault + ' min', () =>
+    promptSheet('Descanso padrão (min)', String(S.settings.restDefault), '1', (v) => {
+      S.settings.restDefault = Number(String(v).replace(',', '.')) || 1; saveNow(); screen.refresh();
+    }), 'Preenche o descanso de cada série nova'));
   scroll.appendChild(row('Peso corporal', S.settings.bodyweight + ' kg', () =>
     promptSheet('Peso corporal (kg)', String(S.settings.bodyweight),
       '75', (v) => {
         S.settings.bodyweight = Number(String(v).replace(',', '.')) || 75; saveNow(); screen.refresh();
       }), 'Usado só para estimar as calorias do treino'));
-  scroll.appendChild(row('Meta semanal', metaSemanal() + ' treinos', () =>
-    promptSheet('Treinos por semana', String(metaSemanal()), '2', (v) => {
-      S.settings.metaSemanal = Math.max(1, Math.round(Number(v) || 2)); saveNow(); screen.refresh();
-    }), 'Semana fechada abaixo disso quebra a ofensiva'));
-  scroll.appendChild(row('Meta de água', metaAgua() + ' ml', () =>
-    promptSheet('Meta diária (ml)', String(metaAgua()), '2600', (v) => {
-      S.settings.metaAgua = Math.max(0, Math.round(Number(String(v).replace(',', '.')) || 0));
-      saveNow(); screen.refresh();
-    }), '0 recalcula pelo peso: 35 ml por quilo'));
-  scroll.appendChild(row('Descanso padrão', S.settings.restDefault + ' min', () =>
-    promptSheet('Descanso padrão (min)', String(S.settings.restDefault), '1', (v) => {
-      S.settings.restDefault = Number(String(v).replace(',', '.')) || 1; saveNow(); screen.refresh();
-    }), 'Preenche o descanso de cada série nova'));
+
+  scroll.appendChild(h('<div class="section-title">Aparência</div>'));
+  scroll.appendChild(row('Cor do app', esquemaAtual().nome, () => escolherEsquema(screen),
+    'A cor de cada treino continua sendo dele'));
+  scroll.appendChild(row('Tema', temaAtual().nome, () => telaTemas(screen), temaAtual().desc));
 
   /* ---- nuvem ---- */
   if (cloudConfigurado()) {
@@ -1421,7 +929,7 @@ function renderConfig(el, screen) {
       ? (pendentes ? `${pendentes} treino(s) desde o último, em ${fmtDate(S.settings.lastBackup)}` : `Em dia — último em ${fmtDate(S.settings.lastBackup)}`)
       : 'Nunca feito. Salve no iCloud Drive para sair do aparelho'));
   scroll.appendChild(row('Importar backup', '', () => doImport(screen)));
-  const del = row('Apagar tudo', '', () => confirmSheet('Apagar tudo?', 'Treinos, registros e exercícios personalizados serão perdidos. Faça um backup antes.', 'Apagar tudo', () => { resetAll(); popToRoot(); currentScreen().refresh(); toast('Tudo apagado'); }));
+  const del = row('Apagar tudo', '', () => confirmSheet('Apagar tudo?', 'Treinos, registros e exercícios personalizados serão perdidos, junto com o que tiver sobrado das telas antigas do app. Faça um backup antes.', 'Apagar tudo', () => { resetAll(); popToRoot(); currentScreen().refresh(); toast('Tudo apagado'); }));
   del.querySelector('.name').style.color = '#FF453A';
   scroll.appendChild(del);
 
@@ -1476,128 +984,6 @@ function trocarEquipamento(e, aoMudar) {
     box.appendChild(b);
   });
   ov = openSheet(box);
-}
-
-/* ---------- água ---------- */
-
-/* 800 ml é a garrafa que ele leva; os outros dois são para completar. */
-const COPOS = [300, 500, 800];
-const COPO_PADRAO = 800;
-
-function renderAgua(el, screen) {
-  setAccent(corMarca(), el);
-  const scroll = h('<div class="scroll"></div>');
-  scroll.appendChild(h(secaoSub('Hidratação', 'Água de hoje', 'Um gole de cada vez')));
-
-  const meta = metaAgua();
-  const hoje = aguaDoDia();
-  const pct = Math.min(1, hoje / meta);
-
-  /* ---------- o número do dia ---------- */
-  const topo = h(`<div class="bloco">
-    <div class="agua-cabeca">
-      <div>
-        <b class="agua-num">${fmtLitros(hoje)} L</b>
-        <span class="agua-meta">meta de ${fmtLitros(meta)} L</span>
-      </div>
-      <div class="agua-pct">${Math.round(pct * 100)}%</div>
-    </div>
-    <div class="progress mini"><i style="width:${pct * 100}%"></i></div>
-    <div class="agua-copos"></div>
-  </div>`);
-  const botoes = topo.querySelector('.agua-copos');
-  COPOS.forEach((ml) => {
-    const b = h(`<button class="acao">+ ${ml} ml</button>`);
-    b.addEventListener('click', () => { beberAgua(ml); haptic(); screen.refresh(); });
-    botoes.appendChild(b);
-  });
-  scroll.appendChild(topo);
-
-  /* ---------- a meta, editável aqui mesmo ----------
-
-     Ela morava num botão no fim da tela, depois do gráfico: quem abre a
-     hidratação para beber água não desce até lá, e mudar a meta virava caso de
-     ir às Configurações. Agora ela fica encostada no número que governa, e o
-     passo de 100 ml resolve sem teclado. */
-  const PASSO_META = 100;
-  const metaBloco = h(`<div class="bloco">
-    <div class="bloco-rot">Meta diária</div>
-    <div class="meta-passo">
-      <button data-act="menos" ${meta <= 500 ? 'disabled' : ''}>−</button>
-      <b>${fmtLitros(meta)} L</b>
-      <button data-act="mais">+</button>
-      <button class="meta-livre" data-act="livre">Outro valor</button>
-    </div>
-    <div class="meta-nota">${S.settings.metaAgua
-      ? 'Definida por você. <button class="meta-livre" data-act="peso">Voltar a calcular pelo peso</button>'
-      : 'Calculada pelo seu peso: 35 ml por quilo de ' + S.settings.bodyweight + ' kg.'}</div>
-  </div>`);
-  const mexerMeta = (delta) => {
-    S.settings.metaAgua = Math.max(500, Math.round((meta + delta) / PASSO_META) * PASSO_META);
-    saveNow(); haptic(); screen.refresh();
-  };
-  acts(metaBloco, {
-    menos: () => mexerMeta(-PASSO_META),
-    mais: () => mexerMeta(PASSO_META),
-    livre: () => promptSheet('Meta diária (ml)', String(meta), '2600', (v) => {
-      const n = Math.round(Number(String(v).replace(',', '.')) || 0);
-      S.settings.metaAgua = n > 0 ? Math.max(500, n) : 0;
-      saveNow(); screen.refresh();
-    }),
-    /* zero não é "sem meta": é a meta voltar a acompanhar o peso corporal */
-    peso: () => { S.settings.metaAgua = 0; saveNow(); haptic(); screen.refresh(); },
-  });
-  scroll.appendChild(metaBloco);
-
-  /* ---------- os goles de hoje ---------- */
-  const goles = (S.aguaLog[dayKey(Date.now())] || []).slice().reverse();
-  const bloco = h('<div class="bloco"><div class="bloco-rot">Registros de hoje</div></div>');
-  if (!goles.length) {
-    bloco.appendChild(h('<div class="vazio-tracejado">Nenhum copo registrado hoje.</div>'));
-  } else {
-    goles.forEach((ml, i) => {
-      const linha = h(`<div class="gole">
-        <div class="gole-txt"><b>${ml} ml</b><span>${i === 0 ? 'último registrado' : ''}</span></div>
-        ${i === 0 ? `<button class="acao" data-act="desfazer">Desfazer</button>` : ''}
-      </div>`);
-      acts(linha, {
-        desfazer: () => { desfazerAgua(COPO_PADRAO); haptic(); screen.refresh(); },
-      });
-      bloco.appendChild(linha);
-    });
-  }
-  scroll.appendChild(bloco);
-
-  /* ---------- os últimos 7 dias ----------
-     É por aqui que se vê a meta batida ou não em cada dia, e por isso o
-     gráfico continua: o número de hoje sozinho não conta a semana. */
-  scroll.appendChild(h(secao('Ritmo', 'Últimos 7 dias')));
-  const barras = h('<div class="dias-barras agua-semana"></div>');
-  const nomes = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    const ml = aguaDoDia(d.getTime());
-    const alt = Math.min(100, (ml / meta) * 100);
-    barras.appendChild(h(`<div class="dias-col${ml ? ' tem' : ''}${ml >= meta ? ' bateu' : ''}" title="${ml} ml">
-      <div class="dias-barra"><i style="height:${alt}%"></i></div>
-      <div class="dias-rotulo">${i === 0 ? 'hoje' : nomes[d.getDay()]}</div>
-    </div>`));
-  }
-  scroll.appendChild(barras);
-
-  const bateram = (() => {
-    let n = 0;
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(); d.setDate(d.getDate() - i);
-      if (aguaDoDia(d.getTime()) >= meta) n += 1;
-    }
-    return n;
-  })();
-  scroll.appendChild(h(`<div class="hint">${bateram
-    ? bateram + (bateram > 1 ? ' dias bateram a meta' : ' dia bateu a meta') + ' nos últimos 7.'
-    : 'Nenhum dia bateu a meta nos últimos 7.'}</div>`));
-
-  el.appendChild(scroll);
 }
 
 /* ---------- aquecimento e feeder ---------- */
@@ -2047,14 +1433,14 @@ async function ofertaRestaurar(screen) {
   if (!remoto) {
     avisoNuvem('Esta conta ainda não tem backup',
       'Você entrou, mas não há nada guardado nela. Abra o aparelho que tem os dados e use '
-      + 'Configurações → Enviar para a nuvem; depois volte aqui e use Restaurar da nuvem.');
+      + 'Ajustes → Enviar para a nuvem; depois volte aqui e use Restaurar da nuvem.');
     return;
   }
 
   confirmSheet('Restaurar da nuvem?',
     'Há um backup de ' + fmtDate(remoto.atualizadoEm) + ' na sua conta. Restaurar substitui o '
-    + 'que está neste aparelho: ' + S.sessions.length + ' treino(s), ' + S.tarefas.length
-    + ' tarefa(s) e ' + S.lancamentos.length + ' lançamento(s).',
+    + 'que está neste aparelho: ' + S.workouts.length + ' treino(s) montado(s) e '
+    + S.sessions.length + ' registro(s).',
     'Restaurar', () => aplicarRestauracao(remoto.texto, screen, remoto.updateTime));
 }
 
@@ -2271,38 +1657,6 @@ function doImport(screen) {
   inp.click();
 }
 
-/* =========================================================
-   LISTA DE TREINOS (pastas)
-   ========================================================= */
-
-function openWorkoutsSheet() {
-  pushScreen((el, screen) => {
-    setAccent(contextAccent(), el);
-    const nav = h(`<div class="nav">
-      <button class="icon-btn stroke" data-act="close">${icon('down')}</button>
-      <div class="title">Treinos</div>
-      <button class="icon-btn" data-act="new">${icon('plus')}</button>
-    </div>`);
-    acts(nav, {
-      close: () => popScreen(),
-      new: () => { const w = newWorkout(); openWorkoutEditor(w.id, true); },
-    });
-    el.appendChild(nav);
-
-    const scroll = h('<div class="scroll"></div>');
-    scroll.appendChild(h('<div class="big-title">Treinos</div>'));
-
-    if (!S.workouts.length) {
-      scroll.appendChild(h(`<div class="empty">${icon('dumbbell')}<b>Nenhum treino ainda</b>Toque em + para montar seu primeiro treino: escolha o nome, a cor e os exercícios.</div>`));
-    } else {
-      const grid = h('<div class="folders"></div>');
-      S.workouts.forEach((w) => grid.appendChild(folderCard(w, screen)));
-      scroll.appendChild(grid);
-    }
-    el.appendChild(scroll);
-  }, { mode: 'sheet', name: 'workouts' });
-}
-
 function workoutSpark(w) {
   const vals = S.sessions
     .filter((s) => s.workoutId === w.id)
@@ -2335,15 +1689,7 @@ function folderCard(w, screen, opts) {
       { label: 'Duplicar', icon: 'copy', onClick: () => { duplicateWorkout(w.id); screen.refresh(); toast('Treino duplicado'); } },
       { label: 'Apagar treino', icon: 'trash', danger: true, onClick: () => confirmSheet('Apagar ' + w.name + '?', 'Os registros já salvos no histórico continuam lá.', 'Apagar', () => { deleteWorkout(w.id); screen.refresh(); }) },
     ]),
-    start: () => {
-      if (!w.exercises.length) { openWorkout(w.id, 'view'); toast('Adicione exercícios primeiro'); return; }
-      if (S.active && S.active.workoutId !== w.id) {
-        confirmSheet('Trocar de treino?', 'Existe um treino em andamento. Iniciar outro descarta o atual.', 'Trocar', () => { startSession(w.id); openWorkout(w.id, 'session'); });
-        return;
-      }
-      if (!S.active) startSession(w.id);
-      openWorkout(w.id, 'session');
-    },
+    start: () => iniciarTreino(w.id),
   });
   card.addEventListener('click', (e) => { if (!e.target.closest('[data-act]')) openWorkout(w.id, 'view'); });
   return card;
@@ -2446,20 +1792,27 @@ function openWorkout(workoutId, mode) {
 
     /* ---- cronômetro ---- */
     if (inSession) {
-      const t = h(`<div class="timer${S.active.running ? '' : ' paused'}">${fmtClock(activeElapsedMs() / 1000)}</div>`);
+      const t = h(`<div class="timer relogio${S.active.running ? '' : ' paused'}">${fmtClock(activeElapsedMs() / 1000)}</div>`);
       t.addEventListener('click', () => {
         if (S.active.running) { pauseSession(); toast('Pausado'); } else { resumeSession(); toast('Retomado'); }
         ajustarTravaTela();
         screen.refresh();
       });
       scroll.appendChild(t);
+      const p = progressoSeries(src);
+      scroll.appendChild(h(`<div class="sessao-prog">
+        <div class="progress mini"><i style="width:${p.total ? (p.feitas / p.total) * 100 : 0}%"></i></div>
+        <span>${p.feitas} de ${p.total} séries${S.active.running ? '' : ' · pausado'}</span>
+      </div>`));
     } else if (MODE === 'view') {
       const totalSets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
       const opc = w.exercises.filter((e) => e.opcional).length;
       scroll.appendChild(h(`<div class="hint" style="text-align:center;padding:6px 16px 16px">${w.exercises.length} exercícios${opc ? ` (${opc} opcional${opc > 1 ? 'is' : ''})` : ''} • ${totalSets} séries</div>`));
     }
 
-    /* ---- lista de exercícios ---- */
+    /* ---- lista de exercícios ----
+       na sessão, o primeiro que ainda tem série aberta é onde a pessoa está */
+    const atual = inSession ? src.find((e) => e.sets.some((s) => !s.done)) : null;
     src.forEach((e, idx) => {
       const doneSets = e.sets.filter((s) => s.done).length;
       const all = doneSets === e.sets.length && e.sets.length > 0;
@@ -2470,12 +1823,15 @@ function openWorkout(workoutId, mode) {
       else if (all) checkCls = ' on';
       else if (some) checkCls = ' partial';
 
-      const row = h(`<div class="ex-item${e.opcional ? ' opc' : ''}" data-arrastavel>
+      const row = h(`<div class="ex-item${e.opcional ? ' opc' : ''}${e === atual ? ' atual' : ''}${inSession && all ? ' feito' : ''}" data-arrastavel>
         ${MODE === 'edit'
           ? `<button class="alca" data-alca>${icon('arrastar')}</button>`
           : `<button class="check${checkCls}" data-act="check">${icon('check')}</button>`}
         ${exThumb(e.exId, e.grupo, e.equip, 'round')}
-        <div class="name">${esc(e.nome)}${e.equip && e.equip !== 'Sem equipamento' ? ` <span style="color:var(--txt-2)">(${esc(e.equip)})</span>` : ''}</div>
+        <div class="name">${esc(e.nome)}<small>${esc([
+          e.equip && e.equip !== 'Sem equipamento' ? e.equip : '',
+          inSession && doneSets ? doneSets + ' de ' + e.sets.length + ' séries' : resumoSeries(e),
+        ].filter(Boolean).join(' · '))}</small></div>
         ${e.opcional ? '<span class="tag-opc">Opcional</span>' : ''}
         ${MODE === 'edit' ? '' : `<button class="kebab" data-act="menu">${icon('dots')}</button>`}
         ${icon('chev').replace('<svg', '<svg class="chev"')}
@@ -2562,8 +1918,6 @@ function openWorkout(workoutId, mode) {
       el.appendChild(foot);
     }
 
-    /* ---- barra de descanso ---- */
-
     /* ---- ações do nav ---- */
     acts(nav, {
       close: () => popScreen(),
@@ -2640,12 +1994,13 @@ function finishFlow(screen) {
 
 function salvarTreinoEAbrir() {
   const s = finishSession();
+  DIA_SEL = Date.now();
   REST = null;
   atualizarBarraDescanso();
   ajustarTravaTela();
   cloudEnviarEmSegundoPlano();
   setTimeout(() => {
-    voltarPara('academia');
+    irParaAba('hoje');
     if (s) openSessionDetail(s.id);
     setTimeout(lembrarBackup, 900);
   }, 160);
@@ -2659,7 +2014,7 @@ function encerrarTreinoPorTempo() {
   const feitas = a.exercises.some((e) => e.sets.some((s) => s.done));
   if (!feitas) {
     cancelSession(); REST = null; atualizarBarraDescanso(); ajustarTravaTela();
-    voltarPara('academia');
+    irParaAba('hoje');
     toast('Treino encerrado após 2h sem séries feitas');
     return true;
   }
@@ -2687,13 +2042,8 @@ function globalTick() {
   if (!sc) return;
 
   if (S.active && S.active.running) {
-    const t = sc.el.querySelector('.timer:not([data-static])');
-    if (t) t.textContent = fmtClock(activeElapsedMs() / 1000);
-  }
-
-  if (CRONO_ESTUDO.rodando) {
-    const v = sc.el.querySelector('.crono-visor');
-    if (v) v.textContent = fmtClock(cronoEstudoMs() / 1000);
+    const txt = fmtClock(activeElapsedMs() / 1000);
+    sc.el.querySelectorAll('.relogio').forEach((t) => { t.textContent = txt; });
   }
 
   if (REST) {
@@ -2722,14 +2072,20 @@ function atualizarBarraDescanso() {
   if (!bar) {
     bar = h(`<div class="rest-bar">
       <b></b>
-      <span>Descanso • ${esc(REST.label)}</span>
+      <span></span>
+      <button data-act="mais">+30s</button>
       <button data-act="skip">Pular</button>
     </div>`);
-    acts(bar, { skip: () => { REST = null; atualizarBarraDescanso(); } });
+    acts(bar, {
+      mais: () => { if (REST) { REST.endsAt += 30000; haptic(); atualizarBarraDescanso(); } },
+      skip: () => { REST = null; atualizarBarraDescanso(); },
+    });
     APP.appendChild(bar);
   }
   setAccent(S.active ? S.active.color : contextAccent(), bar);
+  bar.classList.toggle('baixa', stack.length > 1);
   bar.querySelector('b').textContent = fmtClock(falta);
+  bar.querySelector('span').textContent = REST.label;   /* a barra sobrevive ao exercício que a criou */
 }
 
 /* =========================================================
@@ -2756,23 +2112,6 @@ function openExercise(workoutId, uid, inSession) {
     el.appendChild(nav);
 
     const scroll = h('<div class="scroll"></div>');
-
-    /* gráfico de evolução */
-    const hist = exerciseHistory(e.exId);
-    if (hist.length >= 2) {
-      const tend = tendenciaCarga(e.exId, 30);
-      const seta = tend ? (tend.delta > 0 ? '+' : '') + fmtWeight(Math.round(tend.delta * 10) / 10) + ' kg em 30 dias' : '';
-      const card = h(`<div class="chart-card">
-        ${sparkline(hist.map((x) => x.rm), { w: 320, h: 170, pad: 20, dots: true })}
-        <div class="chart-badge">Carga estimada • ${hist[hist.length - 1].rm} kg</div>
-        ${tend ? `<div class="chart-tend ${tend.delta >= 0 ? 'sobe' : 'desce'}">${esc(seta)}</div>` : ''}
-      </div>`);
-      scroll.appendChild(card);
-    } else {
-      const last = lastPerformance(e.exId);
-      scroll.appendChild(h(`<div class="chart-card"><div class="chart-empty">${icon('chart')}
-        ${last ? `Último: ${fmtWeight(last.topPeso)} kg × ${last.topReps}` : 'Registre 2 treinos para ver a evolução'}</div></div>`));
-    }
 
     /* o que foi feito da última vez, série válida a série válida */
     const anterior = ultimaExecucao(e.exId);
@@ -2887,15 +2226,6 @@ function openExercise(workoutId, uid, inSession) {
       scroll.appendChild(row);
     });
 
-    /* calculadora de aquecimento e feeder */
-    const calc = h(`<button class="calc-abrir">
-      ${icon('alvo')}
-      <span>Calcular preparação da série</span>
-      ${icon('chev').replace('<svg', '<svg class="chev"')}
-    </button>`);
-    calc.addEventListener('click', () => calculadoraAquecimento(e, () => { save(); screen.refresh(); }, w.color));
-    scroll.appendChild(calc);
-
     /* adicionar série */
     const add = h(`<button class="add-row" style="width:100%">
       <span class="add-circle filled">+</span><span class="name" style="text-align:left">Adicionar Série</span></button>`);
@@ -2908,13 +2238,49 @@ function openExercise(workoutId, uid, inSession) {
     });
     scroll.appendChild(add);
 
+    /* calculadora de aquecimento e feeder */
+    const calc = h(`<button class="calc-abrir">
+      ${icon('alvo')}
+      <span>Calcular preparação da série</span>
+      ${icon('chev').replace('<svg', '<svg class="chev"')}
+    </button>`);
+    calc.addEventListener('click', () => calculadoraAquecimento(e, () => { save(); screen.refresh(); }, w.color));
+    scroll.appendChild(calc);
+
+    /* na sessão, o caminho natural: daqui para o próximo que falta */
+    if (live) scroll.appendChild(botaoProximo(workoutId, e));
+
     /* anotações */
     const notes = h(`<textarea class="notes" placeholder="Adicione anotações sobre o exercício...">${esc(e.notas || '')}</textarea>`);
     notes.addEventListener('input', () => { e.notas = notes.value; save(); });
     scroll.appendChild(notes);
 
+    /* a curva fica no fim: quem está com o halter na mão veio anotar série */
+    scroll.appendChild(h('<div class="section-title">Evolução</div>'));
+    scroll.appendChild(graficoCarga(e.exId));
+
     el.appendChild(scroll);
   }, { name: 'exercise' });
+}
+
+/* Leva ao próximo exercício com série aberta, dando a volta na lista: quem
+   pulou o segundo porque o aparelho estava ocupado volta a ele no fim. Sem mais
+   nenhum, o botão vira a conclusão do treino. */
+function botaoProximo(workoutId, e) {
+  const exs = S.active.exercises;
+  const i = exs.findIndex((x) => x.uid === e.uid);
+  const prox = exs.slice(i + 1).concat(exs.slice(0, i)).find((x) => x.sets.some((s) => !s.done));
+  const pronto = e.sets.length > 0 && e.sets.every((s) => s.done);
+  const b = h(`<button class="pill-btn largo proximo${pronto ? '' : ' grey'}">
+    <span>${prox ? 'Próximo: ' + esc(prox.nome) : 'Concluir treino'}</span>${prox ? icon('chev') : ''}</button>`);
+  b.addEventListener('click', () => {
+    haptic();
+    if (!prox) { finishFlow(); return; }
+    /* troca a tela em vez de empilhar: voltar leva à lista do treino */
+    stack.pop().el.remove();
+    openExercise(workoutId, prox.uid, true);
+  });
+  return b;
 }
 
 /* Folha para escolher o tipo da série. */
@@ -3163,7 +2529,7 @@ function openSessionDetail(id) {
       },
       menu: () => actionSheet(s.name, [
         { label: 'Corrigir este registro', icon: 'pencil', onClick: () => { editando = true; rascunho = structuredClone(s.exercises); screen.refresh(); } },
-        { label: 'Repetir este treino', icon: 'repeat', onClick: () => { const w = getWorkout(s.workoutId); if (!w) { toast('Treino não existe mais'); return; } startSession(w.id); popScreen(); setTimeout(() => openWorkout(w.id, 'session'), 200); } },
+        { label: 'Repetir este treino', icon: 'repeat', onClick: () => iniciarTreino(s.workoutId) },
         { label: 'Apagar registro', icon: 'trash', danger: true, onClick: () => confirmSheet('Apagar registro?', '', 'Apagar', () => { S.sessions = S.sessions.filter((x) => x.id !== id); saveNow(); popScreen(); }) },
       ]),
     });
@@ -3275,8 +2641,8 @@ function boot() {
   document.addEventListener('visibilitychange', () => {
     ajustarTravaTela();   /* o sistema solta a trava ao esconder o app */
     /* Sair do app é o momento certo de subir: o estado acabou de parar de
-       mudar. Antes só o fim de um treino enviava, e quem só anotava tarefa ou
-       gasto ficava semanas sem backup nenhum. */
+       mudar. Antes só o fim de um treino enviava, e mexer no
+       plano ou nos treinos ficava sem backup nenhum. */
     /* Os dois momentos que importam: sair do app é quando o estado acabou de
        parar de mudar, e voltar para ele é quando o outro aparelho pode ter
        mexido enquanto isso. */

@@ -13,16 +13,18 @@ const PORT = 9353;
 const PROFILE = path.join(os.tmpdir(), 'gymnotion-chrome');
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PROFILE, '--remote-debugging-port=' + PORT,
     '--window-size=390,844', 'about:blank',
   ], { stdio: 'ignore' });
@@ -104,20 +106,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     });
     var s = finishSession();
     s.date = Date.now() - 2 * 86400000;
-    saveNow(); DIA_SEL = Date.now(); popToRoot(); abrirModulo('academia'); 'ok';
+    saveNow(); DIA_SEL = Date.now(); popToRoot(); irParaAba('hoje'); 'ok';
   `);
   await sleep(500);
 
   console.log('hoje, sem treino:');
   /* o dia sem treino traz o sugerido em linha do tempo e os outros como pastas */
-  ck(await ev(`${tela()}.textContent.includes('Seus exercícios')`),
+  ck(await ev(`${tela()}.textContent.includes('Exercícios')`),
     'mostra o plano do dia');
   ck(await ev(`${tela()}.querySelectorAll('.linha-tempo .lt-item').length > 0`),
     'com os exercícios do treino sugerido');
-  ck(await ev(`${tela()}.querySelectorAll('.folders .folder').length === 2`),
-    'e os outros 2 treinos como pastas');
+  ck(await ev(`!!${tela()}.querySelector('.hero .hero-acao')`), 'e o botão de iniciar no cartão');
   ck(await ev(`!${tela()}.querySelector('.rings')`), 'sem gráficos num dia sem treino');
-  ck(await ev(`!!${tela()}.querySelector('.descanso-aviso')`), 'avisa sobre a meta da semana');
+  ck(await ev(`!!${tela()}.querySelector('.semana-pe')`), 'mostra a meta da semana');
   ck(await ev(`!${tela()}.querySelector('.voltar-hoje')`), 'sem atalho de volta, porque já é hoje');
   await shot('d1-hoje-sem-treino');
 
@@ -125,7 +126,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await ev('DIA_SEL = Date.now() - 2 * 86400000; currentScreen().refresh();'); await sleep(500);
   ck(await ev(`!!${tela()}.querySelector('.rings')`), 'o dia com treino mostra os gráficos');
   ck(await ev(`${tela()}.querySelectorAll('.sess').length === 1`), 'e o registro daquele dia');
-  ck(await ev(`!${tela()}.querySelector('.folders')`), 'sem a grade de treinos disponíveis');
+  ck(await ev(`!${tela()}.querySelector('.hero-acao')`), 'sem oferecer para iniciar treino num dia que já passou');
   ck(await ev(`!!${tela()}.querySelector('.voltar-hoje')`), 'aparece o atalho para voltar a hoje');
   await shot('d2-dia-com-treino');
 
@@ -193,15 +194,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ck(await ev(`!${tela()}.querySelector('.voltar-hoje')`), 'e o atalho some');
 
   console.log('\nhistórico completo:');
+  /* com até três registros a aba já mostra todos; a lista inteira é daí para cima */
+  await ev(`
+    window.__antes = S.sessions.slice();
+    [9, 16, 23].forEach(function (n) {
+      var c = JSON.parse(JSON.stringify(S.sessions[0]));
+      c.id = 'h' + n; c.date = Date.now() - n * 86400000; S.sessions.push(c);
+    });
+    irParaAba('evolucao'); 'ok';
+  `); await sleep(400);
   ck(await ev(`${tela()}.textContent.includes('Todos os registros')`), 'há um caminho para a lista inteira');
   await ev(`${tela()}.querySelectorAll('.acao').forEach(function (b) {
     if (b.textContent.includes('Todos os registros')) b.click();
   })`);
   await sleep(600);
   ck(await ev("currentScreen().name === 'historico'"), 'abre a tela de registros');
-  ck(await ev(`${tela()}.querySelectorAll('.sess').length === 1`), 'com todos os registros');
+  ck(await ev(`${tela()}.querySelectorAll('.sess').length === 4`), 'com todos os registros');
   await shot('d3-historico');
-  await ev('popScreen();'); await sleep(400);
+  await ev("S.sessions = window.__antes; saveNow(); irParaAba('hoje');"); await sleep(400);
 
   console.log('descanso automatico:');
 
@@ -211,10 +221,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     'hoje nao aparece como descanso, porque o dia ainda nao acabou');
   ck(await ev(`${tela()}.querySelectorAll('.day.futuro.descanso').length === 0`),
     'e nenhum dia futuro aparece como descanso');
-  const avisoHoje = await ev(`${tela()}.querySelector('.descanso-aviso').textContent.trim()`);
-  ck(avisoHoje.indexOf('descanso') < 0,
-    'o aviso de hoje olha para a frente: ' + JSON.stringify(avisoHoje));
-  ck(avisoHoje.indexOf('semana') >= 0, 'e fala da meta da semana');
+  const avisoHoje = await ev(`${tela()}.querySelector('.semana-txt i').textContent.trim()`);
+  ck(/^(Falta|Meta batida)/.test(avisoHoje),
+    'o pe da semana olha para a frente: ' + JSON.stringify(avisoHoje));
   await shot('d4-hoje');
 
   /* A regra da meta so vale para semana FECHADA. Ancorar em "ontem" tornava o
@@ -241,12 +250,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ck(await ev('!ehDescanso(DIA_SEL)'),
     'com 1 treino e meta 2, o dia da semana fechada nao vira descanso');
   ck(await ev(`!${tela()}.querySelector('.day.sel.descanso')`), 'e a faixa nao o marca');
-  const avisoFraco = await ev(`${tela()}.querySelector('.descanso-aviso').textContent.trim()`);
-  ck(avisoFraco.indexOf('cai aqui') >= 0,
-    'o aviso diz que a ofensiva cai ali: ' + JSON.stringify(avisoFraco));
-  ck(await ev(`${tela()}.querySelector('.descanso-aviso').classList.contains('alerta')`),
-    'e o aviso fica em tom de alerta');
-  ck(await ev(`!${tela()}.querySelector('.descanso-btn')`), 'nao ha botao de marcar descanso');
+  const avisoFraco = await ev(`${tela()}.querySelector('.semana-txt').textContent.trim()`);
+  ck(avisoFraco === '1 de 2Meta não batida',
+    'o pe da semana diz que ela fechou abaixo da meta: ' + JSON.stringify(avisoFraco));
   await shot('d5-semana-abaixo-da-meta');
 
   /* com a semana batendo a meta, o mesmo dia passa a ser descanso coberto */
@@ -263,9 +269,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ck(await ev('ehDescanso(DIA_SEL)'),
     'e o dia vazio vira descanso sozinho, sem ninguem marcar');
   ck(await ev(`!!${tela()}.querySelector('.day.sel.descanso')`), 'a faixa passa a marca-lo');
-  const avisoOk = await ev(`${tela()}.querySelector('.descanso-aviso').textContent.trim()`);
-  ck(avisoOk.indexOf('Dia de descanso') >= 0 && avisoOk.indexOf('segue') >= 0,
-    'com o aviso certo: ' + JSON.stringify(avisoOk));
+  const avisoOk = await ev(`${tela()}.querySelector('.semana-txt').textContent.trim()`);
+  ck(avisoOk === '2 de 2Meta batida', 'e o pe da semana confirma: ' + JSON.stringify(avisoOk));
   await shot('d6-descanso-coberto');
 
   await ev('S.sessions = window.__guarda; saveNow(); DIA_SEL = Date.now() - 2 * 86400000; currentScreen().refresh();');
@@ -293,9 +298,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     saveNow(); 'ok';
   `);
 
-  const irPara = (modulo) => ev(`popToRoot(); abrirModulo('${modulo}');`);
   const corDoDia = async (diasAtras) => {
-    await ev(`popToRoot(); abrirModulo('academia'); DIA_SEL = Date.now() - ${diasAtras} * 86400000; currentScreen().refresh();`);
+    await ev(`popToRoot(); irParaAba('hoje'); DIA_SEL = Date.now() - ${diasAtras} * 86400000; currentScreen().refresh();`);
     await sleep(500);
     return ev(`getComputedStyle(${tela()}.querySelector('.rings')).getPropertyValue('--accent').trim()`);
   };
@@ -307,8 +311,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ck(anelPush === corPush, 'e os do dia do Push usam a do Push (' + anelPush + ')');
   ck(anelPull !== anelPush, 'ou seja, a cor acompanha o dia navegado, nao o ultimo treino');
 
-  await ev('popToRoot(); abrirModulo("academia"); DIA_SEL = Date.now(); currentScreen().refresh();'); await sleep(400);
-  await ev('popToRoot(); telaResumo();'); await sleep(700);
+  await ev('popToRoot(); irParaAba("hoje"); DIA_SEL = Date.now(); currentScreen().refresh();'); await sleep(400);
+  await ev("popToRoot(); irParaAba('evolucao');"); await sleep(700);
   const pontos = await ev(`(function () {
     var v = [];
     ${tela()}.querySelectorAll('.chart-card circle').forEach(function (c) { v.push(c.getAttribute('fill')); });
@@ -319,27 +323,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     'no volume por treino, cada ponto leva a cor do seu treino (' + pontos + ')');
   ck(await ev(`${tela()}.querySelector('.chart-card path[stroke]').getAttribute('stroke') === 'var(--txt-3)'`),
     'e a linha que os liga fica neutra, sem herdar cor de treino nenhum');
-
-  console.log('\ncor da agua:');
-  await irPara('agua'); await sleep(700);
-  const AZUL = (await ev('corMarca()')).toUpperCase();
-  const azul = (await ev(`getComputedStyle(${tela()}.querySelector('.bloco')).getPropertyValue('--accent').trim()`)).toUpperCase();
-  ck(azul === AZUL, 'a agua tem cor propria, azul (' + azul + '), por nao ser treino');
-  ck(azul !== corPull.toUpperCase() && azul !== corPush.toUpperCase(),
-    'e nao segue nenhuma cor de treino');
-  await ev('beberAgua(500); currentScreen().refresh();'); await sleep(500);
-  const barra = await ev(`(function () {
-    var b = ${tela()}.querySelectorAll('.agua-semana .dias-barra i');
-    var u = b[b.length - 1];
-    return [getComputedStyle(u).backgroundColor, u.style.height].join('|');
-  })()`);
-  ck(barra.indexOf(await ev(`(function () {
-    var c = corMarca().replace('#', '');
-    return parseInt(c.slice(0,2),16) + ', ' + parseInt(c.slice(2,4),16) + ', ' + parseInt(c.slice(4,6),16);
-  })()`)) >= 0, 'a barra do dia enche na cor do app (' + barra + ')');
-  ck(parseFloat(barra.split('|')[1]) > 0, 'e cresce conforme o consumido');
-  await shot('d7-agua-azul');
-  await irPara('academia'); await sleep(400);
 
   console.log('\nproblemas:', bad.length);
   bad.forEach((b) => console.log('  !', b));
