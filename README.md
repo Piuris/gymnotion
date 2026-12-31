@@ -10,7 +10,7 @@ São quatro abas, e nada além delas:
 | --- | --- |
 | **Hoje** | O treino do dia, com um toque para começar, a semana e a meta |
 | **Treinos** | Os treinos montados e o plano da semana |
-| **Evolução** | Constância, séries por grupo, registros e recordes de carga |
+| **Evolução** | Calendário, constância, mapa do corpo, registros e recordes de carga |
 | **Ajustes** | Meta, descanso, peso, aparência, conta e backup |
 
 No celular elas ficam na cápsula flutuante de baixo; **a partir de 900px de
@@ -310,6 +310,8 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [js/store.js](js/store.js) | Estado, persistência, sessões, estatísticas, meta e plano da semana |
 | [js/cloud.js](js/cloud.js) | Backup na nuvem pela API REST do Firebase |
 | [js/firebase-config.js](js/firebase-config.js) | Suas chaves do Firebase (vazio = nuvem desligada) |
+| [js/progressao.js](js/progressao.js) | As contas da sugestão de carga, das anilhas e dos recordes |
+| [js/paineis.js](js/paineis.js) | Sugestão, esforço, montagem da barra, resumo do treino, calendário e mapa do corpo |
 | [js/ui.js](js/ui.js) | Ícones, navegação em pilha, gráficos, folhas modais, menu suspenso e as peças visuais |
 | [js/app.js](js/app.js) | As quatro abas, a sessão de treino, o exercício, a biblioteca e a conta |
 | [sw.js](sw.js) | Cache offline (rede primeiro, cache como reserva). Ao publicar, suba `VERSAO` e o `?v=` de `index.html` juntos |
@@ -324,6 +326,7 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [tools/cloud-test.js](tools/cloud-test.js) | Testa o backup na nuvem contra um servidor falso, sem tocar num projeto real |
 | [tools/theme-test.js](tools/theme-test.js) | Testa a tela de login e os temas, e fotografa todos |
 | [tools/gym-test.js](tools/gym-test.js) | Testa tela acesa, substituir exercício, reordenar e as análises |
+| [tools/progressao-test.js](tools/progressao-test.js) | Testa a sugestão de carga, o esforço, as anilhas, o resumo, o calendário e o mapa |
 | [tools/catalog-test.js](tools/catalog-test.js) | Testa o catálogo, os bonequinhos, a migração e a cor neutra |
 | [tools/logging-test.js](tools/logging-test.js) | Testa limpar a busca e o início automático do treino ao anotar |
 | [tools/habits-test.js](tools/habits-test.js) | Testa a cápsula de abas, o descanso automático e a meta da semana |
@@ -367,6 +370,22 @@ O seletor (`pickColor()`) é um menu com o nome de cada cor. Uma cor que saiu da
 paleta aparece como *Cor própria*, no fim da lista e já marcada — sem isso o
 treino pareceria não ter cor escolhida.
 
+## Como a carga é sugerida
+
+É progressão dupla, sobre a última vez do exercício **no mesmo aparelho**:
+
+| Última vez | Sugestão |
+| --- | --- |
+| Topo da faixa em todas as séries válidas | Sobe a carga e volta ao começo da faixa |
+| Sobravam 3 ou mais repetições, anotadas em pelo menos metade das séries | Sobe antes do topo |
+| Dois treinos seguidos com a primeira série abaixo da faixa, na mesma carga | Baixa a carga |
+| O resto | Mesma carga, uma repetição a mais onde falta |
+
+A faixa padrão é 8 a 12 (12 a 20 em panturrilha, abdômen e antebraço). O aumento
+automático é de 2,5 kg na barra, 2 kg no halter (1 kg abaixo de 10) e 5 kg em
+máquina ou cabo (2,5 kg abaixo de 40). Cardio, pranchas e farmer walk ficam de
+fora: ali a "repetição" é tempo ou distância.
+
 ## Os bonequinhos
 
 Cada um dos 110 movimentos tem um boneco de palito fazendo o exercício, em
@@ -407,9 +426,18 @@ algum exercício ficar sem desenho ou se um deles passar da borda do quadro.
   evolução — as outras ficam no histórico como preparação.
 - Ver o que você fez naquele exercício no treino anterior, série a série, como
   sugestão dentro do campo, com um botão para preencher tudo de uma vez.
-- Acompanhar as **séries por grupo muscular na semana**, com a faixa de 10 a 20
-  séries marcada na barra e a **frequência** (quantos dias distintos) — volume e
-  frequência são coisas diferentes.
+- **Sugestão de carga** na tela do exercício: subir, manter e ganhar repetição ou
+  baixar. A faixa de repetições e o aumento se ajustam tocando no cartão.
+- Anotar o **esforço da série** (quantas repetições ainda sobravam). É opcional e
+  desliga em *Ajustes*.
+- **Montar a carga com anilhas**: quais anilhas pôr de cada lado, conforme a
+  barra e as anilhas que a academia tem.
+- **Resumo ao concluir**: tempo, volume, recordes, cargas que mudaram, músculos
+  trabalhados e a meta da semana.
+- **Calendário do mês** com cada dia na cor do treino feito; o toque abre o
+  registro.
+- **Mapa do corpo** com os músculos treinados na semana, as séries e a
+  **frequência** (quantos dias distintos) de cada um.
 - Ver, ao abrir um registro, a **comparação com o treino anterior** do mesmo
   molde: diferença de volume, séries, repetições e carga por exercício.
 - Ver a **tendência de carga dos últimos 30 dias** no gráfico do exercício.
@@ -449,6 +477,7 @@ node tools/features-test.js ./__shots    # recursos avançados, com verificaçõ
 node tools/cloud-test.js ./__shots       # backup na nuvem, com Firebase simulado
 node tools/theme-test.js ./__shots       # login e temas, com fotos de cada tema
 node tools/gym-test.js ./__shots         # trio da academia e análises
+node tools/progressao-test.js ./__shots  # sugestão de carga, anilhas, resumo e calendário
 node tools/catalog-test.js ./__shots     # catálogo, bonequinhos e migração
 node tools/logging-test.js ./__shots     # busca e início automático
 node tools/habits-test.js ./__shots      # abas, descanso e meta da semana

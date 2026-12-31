@@ -790,43 +790,24 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 }
 .prev-bar:active { background: var(--card-2); }
 
-/* ---------- séries por grupo muscular ---------- */
+/* ---------- mapa do corpo ---------- */
 
-.grupos { padding: 0 16px 8px; }
+.bloco.bloco-corpo { padding: 18px 16px 14px; }
+.corpo { display: block; width: 100%; max-width: 290px; margin: 0 auto; }
+.corpo .vazio { fill: var(--fill-2); }
+.corpo-leg { margin-top: 16px; text-align: center; font-size: 14px; color: var(--txt-2); line-height: 1.6; }
+.corpo-leg b { color: var(--txt); font-weight: 590; }
 
-.grupo-row {
-  display: flex; align-items: center; gap: 12px;
-  padding: 9px 0;
+.grupos {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 22px; margin-top: 20px;
 }
-.grupo-nome {
-  width: 96px; flex: 0 0 96px;
-  font-size: 15px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.grupo-barra {
-  flex: 1; min-width: 0;
-  height: 10px; border-radius: 5px;
-  background: var(--fill-1);
-  position: relative; overflow: hidden;
-}
-.grupo-barra i {
-  display: block; height: 100%; border-radius: 5px;
-  background: var(--accent);
-}
-.grupo-barra i.baixo { background: var(--txt-3); }
-.grupo-barra i.alto { background: var(--alerta); }
-/* marcas dos limites da faixa de referência */
-.grupo-barra u {
-  position: absolute; top: 0; bottom: 0;
-  width: 1px; background: var(--fill-forte);
-}
-.grupo-n {
-  width: 30px; flex: 0 0 30px; text-align: right;
-  font-size: 15px; font-weight: 510;
-  font-variant-numeric: tabular-nums;
-}
-.grupo-n.baixo { color: var(--txt-3); }
-.grupo-n.ok { color: var(--accent); }
+.grupo-row { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.grupo-row > i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
+.grupo-nome { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grupo-nome small { display: block; margin-top: 1px; font-size: 12px; color: var(--txt-2); }
+.grupo-n { font-size: 17px; font-weight: 590; font-variant-numeric: tabular-nums; }
+.grupo-n.baixo { color: var(--txt-2); }
 .grupo-n.alto { color: var(--alerta); }
 
 /* ---------- editor de treino ---------- */
@@ -909,12 +890,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
   background: var(--toast-bg); padding: 4px 8px; border-radius: 8px;
 }
 
-/* frequência ao lado do nome do grupo */
-.grupo-nome i {
-  display: block; font-style: normal;
-  font-size: 12px; color: var(--txt-3); margin-top: 1px;
-}
-
 /* na troca de exercício o número de séries não muda: some o seletor */
 .exrow-opts.so-equip .opt:last-child { display: none; }
 .exrow-opts.so-equip .opt:first-child { flex: 1; }
@@ -945,7 +920,7 @@ body.arrastando-algo .scroll { overflow: hidden; }
   font-size: 15px; font-weight: 510;
   text-align: left;
 }
-.calc-abrir > svg:first-child { width: 20px; height: 20px; flex: 0 0 20px; fill: var(--accent); }
+.calc-abrir > svg:first-child { width: 20px; height: 20px; flex: 0 0 20px; color: var(--accent); }
 .calc-abrir span { flex: 1; min-width: 0; }
 .calc-abrir .chev { width: 16px; height: 16px; flex: 0 0 16px; }
 .calc-abrir:active { background: var(--fill-2); }
@@ -1519,7 +1494,7 @@ body.arrastando-algo .scroll { overflow: hidden; }
   border-radius: var(--r-pilula);
   padding: 12px 16px;
   display: flex; align-items: center; gap: 12px;
-  z-index: 30;
+  z-index: 19;
 }
 /* sem a cápsula embaixo ela desce, e a lista reserva o lugar dela */
 .rest-bar.baixa { bottom: calc(14px + var(--safe-b)); }
@@ -1697,6 +1672,95 @@ button.ex-item { width: 100%; text-align: left; }
   }
   .folders { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 }
+
+/* ---------- sugestão de carga ---------- */
+
+.sugestao {
+  display: flex; align-items: center; gap: 12px;
+  margin: 8px 16px 4px; padding: 12px 14px;
+  border-radius: var(--r-cartao);
+  background: var(--a15);
+}
+.sugestao > svg { width: 20px; height: 20px; flex: 0 0 20px; color: var(--accent); }
+.sug-txt { flex: 1; min-width: 0; text-align: left; }
+.sug-txt b { display: block; font-size: 16px; font-weight: 590; letter-spacing: -0.2px; }
+.sug-txt span { display: block; margin-top: 2px; font-size: 13.5px; color: var(--txt-2); line-height: 1.35; }
+.sug-usar {
+  flex: 0 0 auto; height: 36px; padding: 0 16px;
+  border-radius: var(--r-pilula);
+  background: var(--accent); color: var(--on-accent, #000);
+  font-size: 14.5px; font-weight: 590;
+}
+.sug-usar:disabled { background: none; color: var(--txt-2); padding: 0 4px; }
+
+.folha-rot { padding: 12px 20px 8px; font-size: 14px; font-weight: 510; color: var(--txt-2); }
+.chips.quebra { flex-wrap: wrap; overflow: visible; padding: 0 20px 6px; }
+.chips.quebra .chip { height: 38px; padding: 0 15px; font-size: 14.5px; }
+
+/* ---------- esforço da série ---------- */
+
+.esforco { display: flex; align-items: center; gap: 6px; padding: 0 16px 10px 56px; }
+.esforco span { flex: 1; min-width: 0; font-size: 13.5px; color: var(--txt-2); }
+.esforco button {
+  width: 32px; height: 34px; flex: 0 0 32px;
+  border-radius: 11px; background: var(--fill-1);
+  font-size: 14.5px; font-weight: 510;
+}
+.esforco button.on { background: var(--accent); color: var(--on-accent, #000); }
+.esforco-nota { display: block; margin: -4px 0 4px; padding: 2px 16px 6px 56px; font-size: 13px; color: var(--txt-2); }
+
+/* ---------- montar a barra ---------- */
+
+.barra-desenho { display: flex; align-items: center; justify-content: center; height: 100px; margin: 0 20px; }
+.barra-desenho u { flex: 0 0 auto; margin-right: 3px; border-radius: 5px; background: var(--accent); }
+.barra-desenho i { height: 7px; background: var(--fill-3); }
+.barra-desenho .eixo { width: 56px; margin-right: 3px; border-radius: 4px 0 0 4px; }
+.barra-desenho .ponta { width: 26px; border-radius: 0 4px 4px 0; }
+.barra-lado { padding: 6px 20px 8px; text-align: center; min-height: 62px; }
+.barra-lado b { display: block; font-size: 18px; font-weight: 590; }
+.barra-lado span { display: block; margin-top: 3px; font-size: 14px; color: var(--txt-2); }
+
+/* ---------- calendário ---------- */
+
+.calendario { padding: 14px 12px 14px; }
+.cal-topo { display: flex; align-items: center; gap: 8px; padding: 0 4px 12px; }
+.cal-topo > div { flex: 1; min-width: 0; }
+.cal-topo b { display: block; font-size: 18px; font-weight: 590; letter-spacing: -0.3px; }
+.cal-topo span { display: block; margin-top: 1px; font-size: 14px; color: var(--txt-2); }
+.cal-topo .icon-btn { width: 38px; height: 38px; flex-basis: 38px; }
+.cal-topo .vira svg { transform: scaleX(-1); }
+.cal-topo .icon-btn:disabled { opacity: .3; }
+.cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 0; justify-items: center; }
+.cal-grade > i { font-style: normal; font-size: 12px; color: var(--txt-3); padding-bottom: 2px; }
+.cal-dia {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; color: var(--txt-2);
+  font-variant-numeric: tabular-nums;
+}
+.cal-dia.treinou { font-weight: 590; transition: transform .12s; }
+.cal-dia.treinou:active { transform: scale(.92); }
+.cal-dia.futuro { color: var(--txt-3); }
+.cal-dia.hoje { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--txt); }
+
+/* ---------- resumo do treino ---------- */
+
+.resumo { padding-bottom: 20px; }
+.resumo-topo { padding: calc(var(--safe-t) + 26px) 16px 22px; text-align: center; }
+.resumo-boneco {
+  width: 124px; height: 124px; margin: 0 auto 18px; padding: 16px;
+  border-radius: 38px; background: var(--a15);
+  animation: chegou .5s cubic-bezier(.3,1.5,.5,1) both;
+}
+.resumo-boneco .boneco { width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes chegou { from { transform: scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .resumo-boneco { animation: none; } }
+.resumo-topo h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.8px; }
+.resumo-topo p { margin: 5px 0 0; font-size: 16px; color: var(--txt-2); }
+.resumo-nota { text-align: center; margin-top: -4px; }
+.resumo-lista { padding: 6px 0; }
+.resumo-lista .sobe, .resumo-lista .desce { font-size: 15px; font-weight: 510; white-space: nowrap; }
+.resumo-meta { padding: 16px 0 14px; }
 
 /* No claro, cartão branco sobre fundo quase branco precisa de um fio de sombra
    para se destacar. */
