@@ -329,6 +329,7 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [tools/gym-test.js](tools/gym-test.js) | Testa tela acesa, substituir exercício, reordenar e as análises |
 | [tools/movimento-test.js](tools/movimento-test.js) | Testa o movimento dos bonequinhos, quadro a quadro |
 | [tools/progressao-test.js](tools/progressao-test.js) | Testa a sugestão de carga, o esforço, as anilhas, o resumo, o calendário e o mapa |
+| [tools/inteligencia-test.js](tools/inteligencia-test.js) | Testa o tempo parado, a estagnação, a previsão de término, a nota e a imagem do treino |
 | [tools/catalog-test.js](tools/catalog-test.js) | Testa o catálogo, os bonequinhos, a migração e a cor neutra |
 | [tools/logging-test.js](tools/logging-test.js) | Testa limpar a busca e o início automático do treino ao anotar |
 | [tools/habits-test.js](tools/habits-test.js) | Testa a cápsula de abas, o descanso automático e a meta da semana |
@@ -387,6 +388,42 @@ A faixa padrão é 8 a 12 (12 a 20 em panturrilha, abdômen e antebraço). O aum
 automático é de 2,5 kg na barra, 2 kg no halter (1 kg abaixo de 10) e 5 kg em
 máquina ou cabo (2,5 kg abaixo de 40). Cardio, pranchas e farmer walk ficam de
 fora: ali a "repetição" é tempo ou distância.
+
+### Antes da progressão: tempo parado e estagnação
+
+Duas regras passam na frente da tabela, e são as únicas que mandam fazer
+**menos**. Por isso o cartão delas fica laranja e explica o porquê.
+
+**Tempo parado** vem primeiro, porque é a que evita lesão. Força cai devagar,
+mas tendão e articulação desacostumam antes do músculo. Conta os dias desde a
+última vez **daquele exercício no mesmo aparelho**:
+
+| Dias sem o exercício | Sugestão |
+| --- | --- |
+| Até 10 | Nada muda |
+| 11 a 20 | 10% mais leve |
+| 21 a 42 | 20% mais leve |
+| 43 ou mais | 30% mais leve |
+
+A carga é arredondada **para baixo** no passo do aparelho e nunca vira zero; sem
+carga, o corte vai para as repetições. Como a sugestão olha só o último treino,
+na volta seguinte o exercício já não está parado e a progressão normal retoma
+sozinha. Abrindo um treino depois de 11 dias ou mais sem treinar nada, um aviso
+no topo diz que as sugestões vieram mais leves.
+
+**Estagnação**: três treinos seguidos sem passar o melhor 1RM estimado do treino
+anterior a eles sugerem uma semana leve, com 10% menos carga e as mesmas
+repetições. Um treino já mais leve no meio (5% ou mais abaixo) zera a conta,
+senão a semana leve se pediria de novo logo depois dela mesma.
+
+## Previsão de término
+
+Dentro do treino, a barra do topo diz a que horas ele termina e, se houver
+opcionais por fazer, a que horas terminaria sem eles. O ritmo é o tempo de
+cronômetro dividido pelas séries feitas, a partir de 3 séries; antes disso, a
+mediana das últimas 5 vezes daquele treino; sem histórico, o descanso anotado de
+cada série mais 40 s. Se a previsão passa das 2h em que o treino se encerra
+sozinho, ela fica laranja. Pausado, não há previsão.
 
 ## Os bonequinhos
 
@@ -448,6 +485,13 @@ reta (remadas, supinos, puxadas) e `RITMO` os que têm velocidade própria. O
   barra e as anilhas que a academia tem.
 - **Resumo ao concluir**: tempo, volume, recordes, cargas que mudaram, músculos
   trabalhados e a meta da semana.
+- **Compartilhar o treino como imagem** (4:5, pronta para feed e story), pelo
+  resumo ou pelo menu do registro. A imagem é desenhada quando a tela abre: no
+  iPhone o compartilhamento só sai se for chamado no próprio toque.
+- **Nota do treino**: um campo no fim do treino em andamento. Ela vai para o
+  registro, aparece no histórico e é lembrada na próxima vez daquele treino.
+- **Previsão de término** e **cargas mais leves depois de tempo parado** (ver
+  [Como a carga é sugerida](#como-a-carga-é-sugerida)).
 - **Calendário do mês** com cada dia na cor do treino feito; o toque abre o
   registro.
 - **Mapa do corpo** com os músculos treinados na semana, as séries e a
@@ -493,6 +537,7 @@ node tools/theme-test.js ./__shots       # login e temas, com fotos de cada tema
 node tools/gym-test.js ./__shots         # trio da academia e análises
 node tools/movimento-test.js ./__shots  # os bonequinhos se mexendo
 node tools/progressao-test.js ./__shots  # sugestão de carga, anilhas, resumo e calendário
+node tools/inteligencia-test.js ./__shots  # tempo parado, estagnação, previsão, nota e imagem
 node tools/catalog-test.js ./__shots     # catálogo, bonequinhos e migração
 node tools/logging-test.js ./__shots     # busca e início automático
 node tools/habits-test.js ./__shots      # abas, descanso e meta da semana

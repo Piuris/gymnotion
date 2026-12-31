@@ -604,6 +604,7 @@ function sessionCard(s, screen) {
       <button class="round-btn dots" data-act="menu">${icon('dots')}</button>
       <button class="round-btn" data-act="open">${icon('chev')}</button>
     </div>
+    ${s.nota ? `<div class="sess-nota">${esc(s.nota)}</div>` : ''}
     <div class="sess-list">
       ${s.exercises.slice(0, 5).map((e) => `<div>${esc(e.nome)}</div>`).join('')}
       ${s.exercises.length > 5 ? `<div class="more">+${s.exercises.length - 5} exercícios</div>` : ''}
@@ -1722,11 +1723,23 @@ function openWorkout(workoutId, mode) {
       scroll.appendChild(h(`<div class="sessao-prog">
         <div class="progress mini"><i style="width:${p.total ? (p.feitas / p.total) * 100 : 0}%"></i></div>
         <span>${p.feitas} de ${p.total} séries${S.active.running ? '' : ' · pausado'}</span>
+        <span class="previsao"></span>
       </div>`));
+      pintarPrevisao(scroll);
     } else if (MODE === 'view') {
       const totalSets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
       const opc = w.exercises.filter((e) => e.opcional).length;
       scroll.appendChild(h(`<div class="hint" style="text-align:center;padding:6px 16px 16px">${w.exercises.length} exercícios${opc ? ` (${opc} opcional${opc > 1 ? 'is' : ''})` : ''} • ${totalSets} séries</div>`));
+    }
+
+    if (MODE !== 'edit') {
+      const aviso = avisoPausa();
+      if (aviso) scroll.appendChild(aviso);
+      /* o que ficou anotado da última vez deste treino */
+      const ultimo = S.sessions.find((s) => s.workoutId === workoutId);
+      if (ultimo && ultimo.nota) {
+        scroll.appendChild(h(`<div class="nota-anterior"><b>Nota de ${esc(fmtDate(ultimo.date).toLowerCase())}:</b> ${esc(ultimo.nota)}</div>`));
+      }
     }
 
     /* ---- lista de exercícios ----
@@ -1811,6 +1824,19 @@ function openWorkout(workoutId, mode) {
     </button>`);
     add.addEventListener('click', () => openLibrary(workoutId, () => screen.refresh()));
     scroll.appendChild(add);
+
+    /* ---- nota do treino ----
+       grava a cada letra sem reconstruir a tela, senão o teclado fecharia */
+    if (inSession) {
+      const nota = h(`<div class="nota-treino">
+        <label for="nota-treino">Nota do treino</label>
+        <textarea id="nota-treino" rows="2" placeholder="Dormi mal, academia cheia, dor no ombro..."></textarea>
+      </div>`);
+      const campo = nota.querySelector('textarea');
+      campo.value = S.active.nota || '';
+      campo.addEventListener('input', () => { if (S.active) { S.active.nota = campo.value; save(); } });
+      scroll.appendChild(nota);
+    }
 
     el.appendChild(scroll);
 
@@ -1944,6 +1970,31 @@ function encerrarTreinoPorTempo() {
   return true;
 }
 
+const fmtHora = (ts) => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+/* "Termina por volta de 19:40", e quanto antes acabaria sem os opcionais. */
+function pintarPrevisao(raiz) {
+  const alvo = raiz.querySelector('.previsao');
+  if (!alvo) return;
+  const p = previsaoTermino();
+  const txt = !p ? '' : 'Termina por volta de ' + fmtHora(p.fim)
+    + (p.semOpcionais ? ' · sem os opcionais, ' + fmtHora(p.semOpcionais) : '')
+    + (p.passaDoLimite ? ' · passa de 2h' : '');
+  if (alvo.textContent !== txt) alvo.textContent = txt;
+  alvo.classList.toggle('limite', !!(p && p.passaDoLimite));
+}
+
+/* Muitos dias sem treinar: avisa que as sugestões vieram mais leves. */
+function avisoPausa() {
+  const dias = diasSemTreino();
+  const corte = dias == null ? 0 : cortePorPausa(dias);
+  if (!corte) return null;
+  return h(`<div class="aviso-pausa">
+    <svg viewBox="0 0 24 24" ${TRACO}><path d="${SETA_SUGESTAO.pausa}"/></svg>
+    <div><b>${dias} dias desde o último treino</b><span>As sugestões de carga estão cerca de ${Math.round(corte * 100)}% mais leves para você voltar sem se machucar. Abra cada exercício para ver.</span></div>
+  </div>`);
+}
+
 /* Marcar a última série do último exercício é o fim natural do treino. Os
    opcionais do fim não contam: terminado o último obrigatório, já pergunta, e
    pergunta de novo se a pessoa ficar e fizer os opcionais até o fim. */
@@ -1965,6 +2016,7 @@ function globalTick() {
   if (S.active && S.active.running) {
     const txt = fmtClock(activeElapsedMs() / 1000);
     sc.el.querySelectorAll('.relogio').forEach((t) => { t.textContent = txt; });
+    pintarPrevisao(sc.el);
   }
 
   if (REST) {
@@ -2448,6 +2500,7 @@ function openSessionDetail(id) {
   /* A correção mexe numa cópia: só o Salvar leva para o registro, e sair pela
      seta descarta. */
   let rascunho = null;
+  let notaRascunho = '';
 
   pushScreen((el, screen) => {
     const s = S.sessions.find((x) => x.id === id);
@@ -2465,18 +2518,21 @@ function openSessionDetail(id) {
       back: () => { if (editando) { editando = false; rascunho = null; screen.refresh(); } else popScreen(); },
       salvar: () => {
         s.exercises = rascunho.filter((e) => e.sets.length);
+        if (notaRascunho.trim()) s.nota = notaRascunho.trim(); else delete s.nota;
         recalcSession(s); saveNow();
         editando = false; rascunho = null; screen.refresh();
         toast('Registro atualizado');
       },
       menu: () => actionSheet(s.name, [
-        { label: 'Corrigir este registro', icon: 'pencil', onClick: () => { editando = true; rascunho = structuredClone(s.exercises); screen.refresh(); } },
+        { label: 'Corrigir este registro', icon: 'pencil', onClick: () => { editando = true; rascunho = structuredClone(s.exercises); notaRascunho = s.nota || ''; screen.refresh(); } },
+        { label: 'Compartilhar', icon: 'upload', onClick: () => compartilharTreino(s) },
         { label: 'Repetir este treino', icon: 'repeat', onClick: () => iniciarTreino(s.workoutId) },
         { label: 'Apagar registro', icon: 'trash', danger: true, onClick: () => confirmSheet('Apagar registro?', '', 'Apagar', () => { S.sessions = S.sessions.filter((x) => x.id !== id); saveNow(); popScreen(); }) },
       ]),
     });
     el.appendChild(nav);
 
+    if (!editando) prepararImagem(s);
     const scroll = h('<div class="scroll"></div>');
     scroll.appendChild(h(`<div class="timer" data-static>${fmtClock(s.durationSec)}</div>`));
     scroll.appendChild(h(`<div class="hint" style="text-align:center;margin-top:-14px;padding-bottom:18px">${fmtDate(s.date)} • ${new Date(s.date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>`));
@@ -2488,6 +2544,17 @@ function openSessionDetail(id) {
       ring('Séries', String(s.sets), 1, '') +
       ring('Repetições', String(s.reps), 1, '');
     scroll.appendChild(box);
+
+    if (editando) {
+      const nota = h(`<div class="nota-treino"><label for="nota-reg">Nota do treino</label>
+        <textarea id="nota-reg" rows="2" placeholder="Como foi o treino?"></textarea></div>`);
+      const campo = nota.querySelector('textarea');
+      campo.value = notaRascunho;
+      campo.addEventListener('input', () => { notaRascunho = campo.value; });
+      scroll.appendChild(nota);
+    } else if (s.nota) {
+      scroll.appendChild(h(`<div class="nota-registro">${esc(s.nota)}</div>`));
+    }
 
     /* comparação com o treino anterior do mesmo molde */
     const comp = editando ? null : compararComAnterior(s);

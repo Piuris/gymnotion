@@ -488,6 +488,47 @@ function treinoEsquecido() {
   return !a.running && Date.now() - (a.pausadoEm || inicioDoTreino(a)) >= TREINO_MAX_MS;
 }
 
+/* ---------- previsão de término ----------
+
+   Quanto leva uma série, contando o descanso que vem depois. Com três séries
+   feitas, vale o ritmo de hoje; antes disso, a mediana das últimas vezes deste
+   treino; sem histórico, o descanso anotado mais 40 s de execução. */
+function ritmoDaSerie() {
+  const a = S.active;
+  const feitas = a.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+  if (feitas >= 3) return activeElapsedMs() / feitas;
+  const hist = S.sessions
+    .filter((s) => s.workoutId === a.workoutId && s.durationSec > 0 && s.durationSec < TREINO_MAX_MS / 1000)
+    .slice(0, 5)
+    .map((s) => (s.durationSec * 1000) / s.exercises.reduce((n, e) => n + e.sets.length, 0))
+    .filter((v) => isFinite(v) && v > 0)
+    .sort((x, y) => x - y);
+  if (hist.length) return hist[Math.floor(hist.length / 2)];
+  return null;
+}
+
+/* { fim, semOpcionais, passaDoLimite } em horário de relógio; nulo pausado ou sem nada a fazer. */
+function previsaoTermino() {
+  const a = S.active;
+  if (!a || !a.running) return null;
+  const abertas = (lista) => lista.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
+  const total = abertas(a.exercises);
+  if (!total) return null;
+  const ritmo = ritmoDaSerie();
+  const custo = (lista) => (ritmo != null
+    ? abertas(lista) * ritmo
+    : lista.reduce((n, e) => n + e.sets.filter((s) => !s.done)
+      .reduce((m, s) => m + ((Number(s.desc) || S.settings.restDefault) * 60 + 40) * 1000, 0), 0));
+  const agora = Date.now();
+  const falta = custo(a.exercises);
+  const opcionais = a.exercises.filter((e) => e.opcional);
+  return {
+    fim: agora + falta,
+    semOpcionais: abertas(opcionais) ? agora + custo(a.exercises.filter((e) => !e.opcional)) : null,
+    passaDoLimite: activeElapsedMs() + falta > TREINO_MAX_MS,
+  };
+}
+
 function finishSession() {
   if (!S.active) return null;
   const a = S.active;
@@ -507,6 +548,7 @@ function finishSession() {
     exercises: done,
     ...stats,
   };
+  if (a.nota && a.nota.trim()) sess.nota = a.nota.trim();
   /* a lista vai do mais novo para o mais velho, e a data pode ser passada */
   const pos = S.sessions.findIndex((x) => x.date <= sess.date);
   S.sessions.splice(pos < 0 ? S.sessions.length : pos, 0, sess);

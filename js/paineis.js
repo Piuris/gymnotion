@@ -3,7 +3,13 @@
 
 /* ---------- sugestão de carga ---------- */
 
-const SETA_SUGESTAO = { subir: 'M12 19V5M5.5 11.5L12 5l6.5 6.5', reps: 'M5 12h14M12 5v14', baixar: 'M12 5v14M5.5 12.5L12 19l6.5-6.5' };
+const SETA_SUGESTAO = {
+  subir: 'M12 19V5M5.5 11.5L12 5l6.5 6.5',
+  reps: 'M5 12h14M12 5v14',
+  baixar: 'M12 5v14M5.5 12.5L12 19l6.5-6.5',
+  pausa: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7.5V12l3 2',
+  parado: 'M5 9h14M5 15h14',
+};
 
 function cartaoSugestao(e, sug, aoUsar, aoAjustar) {
   const pendentes = [];
@@ -15,10 +21,14 @@ function cartaoSugestao(e, sug, aoUsar, aoAjustar) {
   });
   const pronto = pendentes.every((x) => Number(x.st.peso) === x.alvo.peso && Number(x.st.reps) === x.alvo.reps);
 
-  const c = h(`<div class="sugestao">
-    <svg viewBox="0 0 24 24" ${TRACO}><path d="${SETA_SUGESTAO[sug.tipo]}"/></svg>
-    <button class="sug-txt" data-act="ajustar"><b>${esc(sug.titulo)}</b><span>${esc(sug.motivo)}</span></button>
-    ${pendentes.length ? `<button class="sug-usar" data-act="usar"${pronto ? ' disabled' : ''}>${pronto ? 'Aplicada' : 'Usar'}</button>` : ''}
+  /* pausa e estagnação explicam o porquê: são as que mandam fazer menos */
+  const c = h(`<div class="sugestao${sug.detalhe ? ' alerta' : ''}">
+    <div class="sug-linha">
+      <svg viewBox="0 0 24 24" ${TRACO}><path d="${SETA_SUGESTAO[sug.tipo]}"/></svg>
+      <button class="sug-txt" data-act="ajustar"><b>${esc(sug.titulo)}</b><span>${esc(sug.motivo)}</span></button>
+      ${pendentes.length ? `<button class="sug-usar" data-act="usar"${pronto ? ' disabled' : ''}>${pronto ? 'Aplicada' : 'Usar'}</button>` : ''}
+    </div>
+    ${sug.detalhe ? `<p class="sug-detalhe">${esc(sug.detalhe)}</p>` : ''}
   </div>`);
   acts(c, {
     ajustar: aoAjustar,
@@ -289,6 +299,116 @@ function blocoCalendario(aoMudar) {
   return box;
 }
 
+/* ---------- compartilhar como imagem ----------
+
+   Um cartão 4:5, o formato que o feed e o story aceitam sem cortar. A imagem é
+   feita assim que a tela abre: no iPhone o compartilhamento só sai se for
+   chamado no próprio toque, e esperar o desenho ali faria o sistema recusar. */
+
+const IMAGENS = new Map();   // id do registro -> { blob, pronta }
+
+function desenharCartaoTreino(s) {
+  const W = 1080, H = 1350, M = 80;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  const fonte = (peso, px) => `${peso} ${px}px -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif`;
+  const caber = (txt, peso, px, minimo, largura) => {
+    let t = txt;
+    while (px > minimo) { c.font = fonte(peso, px); if (c.measureText(t).width <= largura) return t; px -= 4; }
+    c.font = fonte(peso, minimo);
+    while (t.length > 1 && c.measureText(t + '…').width > largura) t = t.slice(0, -1);
+    return t === txt ? t : t + '…';
+  };
+  const caixa = (x, y, w, a, r) => { c.beginPath(); c.roundRect(x, y, w, a, r); c.fill(); };
+  const cor = s.color || '#0A84FF';
+
+  c.fillStyle = '#0B0B0D'; c.fillRect(0, 0, W, H);
+  const brilho = c.createRadialGradient(W * 0.85, 0, 0, W * 0.85, 0, 900);
+  brilho.addColorStop(0, cor + '55'); brilho.addColorStop(1, cor + '00');
+  c.fillStyle = brilho; c.fillRect(0, 0, W, H);
+
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = cor; c.font = fonte(700, 34);
+  c.fillText('TREINO CONCLUÍDO', M, 170);
+  c.fillStyle = '#fff';
+  c.fillText(caber(s.name, 800, 104, 60, W - 2 * M), M, 290);
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.font = fonte(500, 40);
+  c.fillText(fmtDataLonga(s.date) + ' · ' + new Date(s.date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), M, 356);
+
+  const stats = [['Tempo', Math.round(s.durationSec / 60) + ' min'], ['Volume', Math.round(s.volume).toLocaleString('pt-BR') + ' kg'], ['Séries', String(s.sets)]];
+  const gap = 24, bw = (W - 2 * M - gap * 2) / 3, by = 430, bh = 210;
+  stats.forEach(([rot, val], i) => {
+    const x = M + i * (bw + gap);
+    c.fillStyle = 'rgba(255,255,255,.07)'; caixa(x, by, bw, bh, 36);
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.font = fonte(600, 32);
+    c.fillText(rot, x + 32, by + 66);
+    c.fillStyle = '#fff';
+    c.fillText(caber(val, 750, 64, 36, bw - 64), x + 32, by + 160);
+  });
+
+  const recordes = recordesDoRegistro(s);
+  let y = 760;
+  const linha = (esq, dir, destaque) => {
+    c.fillStyle = destaque ? '#fff' : 'rgba(255,255,255,.82)';
+    const dirTxt = dir || '';
+    c.font = fonte(700, 38);
+    const wd = dirTxt ? c.measureText(dirTxt).width : 0;
+    c.fillText(caber(esq, 500, 40, 30, W - 2 * M - wd - 30), M, y);
+    if (dirTxt) { c.fillStyle = destaque ? cor : 'rgba(255,255,255,.55)'; c.font = fonte(700, 38); c.fillText(dirTxt, W - M - wd, y); }
+    y += 72;
+  };
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.font = fonte(700, 32);
+  if (recordes.length) {
+    c.fillText(recordes.length === 1 ? 'NOVO RECORDE' : recordes.length + ' NOVOS RECORDES', M, y); y += 76;
+    recordes.slice(0, 5).forEach((r) => linha(r.nome, fmtWeight(r.peso) + ' kg × ' + r.reps, true));
+  } else {
+    c.fillText('EXERCÍCIOS', M, y); y += 76;
+    const exs = s.exercises.slice(0, 5);
+    exs.forEach((e) => {
+      const top = e.sets.filter(ehValida).reduce((m, st) => Math.max(m, Number(st.peso) || 0), 0);
+      linha(e.nome, top ? fmtWeight(top) + ' kg' : e.sets.length + ' séries', false);
+    });
+    if (s.exercises.length > 5) { c.fillStyle = 'rgba(255,255,255,.45)'; c.font = fonte(500, 34); c.fillText('+' + (s.exercises.length - 5) + ' exercícios', M, y); }
+  }
+
+  c.fillStyle = cor; c.beginPath(); c.arc(M + 12, H - 92, 12, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.7)'; c.font = fonte(700, 36);
+  c.fillText('GymNotion', M + 38, H - 79);
+  return cv;
+}
+
+function prepararImagem(s) {
+  const chave = s.id + '|' + s.volume + '|' + s.sets + '|' + s.name;
+  let item = IMAGENS.get(s.id);
+  if (item && item.chave === chave) return item;
+  item = { chave, blob: null };
+  item.pronta = new Promise((ok) => {
+    try { desenharCartaoTreino(s).toBlob((b) => { item.blob = b; ok(b); }, 'image/png'); } catch (e) { ok(null); }
+  });
+  IMAGENS.set(s.id, item);
+  return item;
+}
+
+function compartilharTreino(s) {
+  const item = prepararImagem(s);
+  const enviar = (blob) => {
+    if (!blob) { toast('Não deu para gerar a imagem'); return; }
+    const nome = 'treino-' + dayKey(s.date) + '.png';
+    const arq = new File([blob], nome, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [arq] })) {
+      navigator.share({ files: [arq] }).catch(() => { /* fechou a folha */ });
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Imagem salva');
+  };
+  if (item.blob) enviar(item.blob); else item.pronta.then(enviar);
+}
+
 /* ---------- resumo do treino ---------- */
 
 const COMEMORA = [[32, 20], ['32 29 32 44', '20 10 20 25 32 29 44 25 44 10', '25 60 32 44 39 60'], '<path d="M4 10h56M10 3v14M54 3v14"/>'];
@@ -306,7 +426,10 @@ function telaResumo(id) {
       <div class="resumo-boneco">${desenharBoneco(COMEMORA)}</div>
       <h2>Treino concluído</h2>
       <p>${esc(s.name)} · ${esc(fmtDate(s.date))}</p>
+      <button class="pill-btn grey sm resumo-compartilhar" data-act="compartilhar">${icon('upload')}<span>Compartilhar</span></button>
     </div>`));
+    prepararImagem(s);
+    acts(scroll, { compartilhar: () => compartilharTreino(s) });
 
     const dif = (n, sufixo) => (n ? (n > 0 ? '+' : '−') + fmtNum(Math.abs(n)) + sufixo : 'igual ao último');
     const min = Math.round(s.durationSec / 60);

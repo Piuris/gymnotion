@@ -1628,6 +1628,36 @@ body.arrastando-algo .scroll { overflow: hidden; }
 .sessao-prog .progress.mini { margin: 6px 0 8px; }
 .sessao-prog .progress i { transition: width .3s; }
 .sessao-prog span { font-size: 14px; color: var(--txt-2); }
+.sessao-prog .previsao { display: block; margin-top: 3px; font-size: 13.5px; color: var(--txt-2); }
+.sessao-prog .previsao.limite { color: #FF9F0A; }
+
+/* volta depois de muitos dias parado */
+.aviso-pausa {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin: 0 16px 12px; padding: 12px 14px;
+  border-radius: var(--r-cartao);
+  background: rgba(255, 159, 10, .14);
+  font-size: 14px; line-height: 1.4;
+}
+.aviso-pausa svg { width: 20px; height: 20px; flex: 0 0 20px; color: #FF9F0A; margin-top: 1px; }
+.aviso-pausa b { display: block; font-weight: 590; }
+.aviso-pausa span { color: var(--txt-2); }
+
+/* nota do treino */
+.nota-treino { margin: 18px 16px 8px; }
+.nota-treino label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 510; color: var(--txt-2); }
+.nota-treino textarea {
+  width: 100%; min-height: 64px; resize: vertical;
+  padding: 11px 13px; border: 0; border-radius: var(--r-cartao);
+  background: var(--input-bg); color: var(--txt);
+  font: inherit; font-size: 15.5px; line-height: 1.4;
+}
+.nota-anterior { margin: 0 16px 12px; font-size: 13.5px; color: var(--txt-2); line-height: 1.4; }
+.nota-anterior b { font-weight: 510; color: var(--txt); }
+.nota-registro { margin: 4px 16px 16px; padding: 12px 14px; border-radius: var(--r-cartao); background: var(--fill-1); font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
+.sess-nota { padding: 0 16px 12px; font-size: 13.5px; color: var(--txt-2); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resumo-compartilhar { margin: 14px auto 0; gap: 8px; }
+.resumo-compartilhar svg { width: 18px; height: 18px; fill: currentColor; }
 
 .ex-item .name small {
   display: block; margin-top: 1px;
@@ -1687,12 +1717,15 @@ button.ex-item { width: 100%; text-align: left; }
 /* ---------- sugestão de carga ---------- */
 
 .sugestao {
-  display: flex; align-items: center; gap: 12px;
   margin: 8px 16px 4px; padding: 12px 14px;
   border-radius: var(--r-cartao);
   background: var(--a15);
 }
-.sugestao > svg { width: 20px; height: 20px; flex: 0 0 20px; color: var(--accent); }
+.sug-linha { display: flex; align-items: center; gap: 12px; }
+.sug-detalhe { margin: 10px 0 0 32px; font-size: 13.5px; line-height: 1.45; color: var(--txt); opacity: .82; }
+.sugestao.alerta { background: rgba(255, 159, 10, .14); }
+.sugestao.alerta > .sug-linha > svg { color: #FF9F0A; }
+.sugestao .sug-linha > svg { width: 20px; height: 20px; flex: 0 0 20px; color: var(--accent); }
 .sug-txt { flex: 1; min-width: 0; text-align: left; }
 .sug-txt b { display: block; font-size: 16px; font-weight: 590; letter-spacing: -0.2px; }
 .sug-txt span { display: block; margin-top: 2px; font-size: 13.5px; color: var(--txt-2); line-height: 1.35; }
