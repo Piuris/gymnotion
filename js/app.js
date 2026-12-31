@@ -2006,11 +2006,11 @@ function salvarTreinoEAbrir() {
   }, 160);
 }
 
-/* Passou de 2h de cronômetro: o treino é encerrado sozinho. Com séries feitas
+/* Passou de 2h de cronômetro, ou de 2h na pausa: o treino é encerrado sozinho. Com séries feitas
    ele vai para o histórico (com a duração travada em 2h); sem nenhuma, some. */
 function encerrarTreinoPorTempo() {
   const a = S.active;
-  if (!a || activeElapsedMs() < TREINO_MAX_MS) return false;
+  if (!a || !treinoEsquecido()) return false;
   const feitas = a.exercises.some((e) => e.sets.some((s) => s.done));
   if (!feitas) {
     cancelSession(); REST = null; atualizarBarraDescanso(); ajustarTravaTela();
@@ -2018,8 +2018,9 @@ function encerrarTreinoPorTempo() {
     toast('Treino encerrado após 2h sem séries feitas');
     return true;
   }
+  const dia = fmtDate(inicioDoTreino(a));
   salvarTreinoEAbrir();
-  toast('Treino encerrado automaticamente após 2h');
+  toast(dia === 'Hoje' ? 'Treino encerrado automaticamente após 2h' : 'Treino encerrado e salvo no dia dele: ' + dia);
   return true;
 }
 
@@ -2038,7 +2039,7 @@ function ofereceFinalizar(e, set) {
 /* cronômetro global: atualiza cronômetro e descanso na tela visível */
 function globalTick() {
   const sc = currentScreen();
-  if (S.active && S.active.running && encerrarTreinoPorTempo()) return;
+  if (S.active && encerrarTreinoPorTempo()) return;
   if (!sc) return;
 
   if (S.active && S.active.running) {
