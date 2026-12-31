@@ -59,41 +59,20 @@ const infoTipo = (id) => SET_TIPOS.find((t) => t.id === id) || SET_TIPOS[0];
 /* Temas disponíveis. O `amostra` é só para o quadradinho da tela de escolha. */
 /* `neutro` é a cor dos detalhes fora do treino. Branco nos temas escuros;
    no claro precisa escurecer, senão o botão sumiria no fundo. */
+/* os id não mudam quando o tema muda de cara: quem já tinha escolhido continua
+   com a escolha de pé */
 const TEMAS = [
-  { id: 'ardosia', nome: 'Ardósia', desc: 'Cinza-azulado, o padrão', amostra: ['#0B0E12', '#151A20'], neutro: '#FFFFFF' },
+  { id: 'ardosia', nome: 'Escuro', desc: 'Quase preto, o padrão', amostra: ['#0B0B0C', '#171719'], neutro: '#FFFFFF' },
   { id: 'preto', nome: 'Preto', desc: 'Preto puro, contraste máximo', amostra: ['#000000', '#121212'], neutro: '#FFFFFF' },
   { id: 'grafite', nome: 'Grafite', desc: 'Cinza escuro, menos contraste', amostra: ['#141416', '#2A2A2E'], neutro: '#FFFFFF' },
   { id: 'meia-noite', nome: 'Meia-noite', desc: 'Azul-marinho profundo', amostra: ['#080B14', '#17203A'], neutro: '#FFFFFF' },
   { id: 'sepia', nome: 'Sépia', desc: 'Marrom quente, à noite cansa menos', amostra: ['#14100C', '#2C241B'], neutro: '#F5EDE2' },
-  { id: 'claro', nome: 'Claro', desc: 'Fundo claro, para academia iluminada', amostra: ['#F2F2F7', '#FFFFFF'], neutro: '#1C1C1E' },
+  { id: 'claro', nome: 'Claro', desc: 'Fundo claro, para academia iluminada', amostra: ['#F6F6F4', '#FFFFFF'], neutro: '#111111' },
 ];
 
-/* ---------- esquema de cor ----------
-
-   São dois eixos. O **tema** diz de que cor é o fundo; o **esquema** diz de que
-   cor é o app em cima dele. A exceção é a cor de cada treino, que identifica um
-   treino específico e vem da paleta.
-
-   Tons pastel de propósito: sobre um fundo quase preto eles têm contraste de
-   sobra e não berram como um saturado berra. */
-const ESQUEMAS = [
-  { id: 'rosa', nome: 'Rosa', cor: '#F0B7C5', desc: 'Rosado claro, o padrão' },
-  /* os id não mudam quando o tom muda: quem já tinha escolhido continua com a
-     escolha de pé, só que no tom novo */
-  { id: 'azul', nome: 'Royal', cor: '#305CDE', desc: 'Azul royal' },
-  { id: 'amarelo', nome: 'Amarelo', cor: '#E8D08A', desc: 'Amarelo pastel' },
-  { id: 'verde', nome: 'Verde', cor: '#9CD1A6', desc: 'Verde pastel' },
-  /* mais escuro e um pouco mais roxo que o rosa: com dois tons no mesmo matiz,
-     a paleta de cinco viraria uma de quatro */
-  { id: 'vermelho', nome: 'Vinho', cor: '#B0708A', desc: 'Vinho pastel' },
-];
-
-const esquemaAtual = () => ESQUEMAS.find((e) => e.id === S.settings.esquema) || ESQUEMAS[0];
-/* `corDoTema` mora em js/ui.js, que carrega depois deste arquivo — na hora da
-   chamada ela já existe. Sem tema claro configurado, devolve a cor como está. */
-const corMarca = () => (typeof corDoTema === 'function'
-  ? corDoTema(esquemaAtual().cor)
-  : esquemaAtual().cor);
+/* Fora do treino o app é neutro, para a cor significar sempre a mesma coisa:
+   "isto pertence a este treino". */
+const corMarca = () => (TEMAS.find((t) => t.id === S.settings.tema) || TEMAS[0]).neutro;
 
 const DEFAULT_STATE = {
   version: 3,
@@ -108,7 +87,6 @@ const DEFAULT_STATE = {
     metaSemanal: 2,       // treinos por semana
     planoSemanal: [],     // molde da rotina: um treino (ou folga) por dia da semana
     nuvemAuto: true,      // sobe e baixa sozinho quando há conta configurada
-    esquema: 'rosa',      // a cor do app; o tema cuida só do fundo
     lateralAberta: true,  // coluna larga com nome, ou trilho só de ícones
   },
   active: null,

@@ -73,7 +73,7 @@ function montarLateral() {
   });
   lat.appendChild(lista);
 
-  /* No pé, a conta à esquerda e à direita a cor do app e o tema do fundo. */
+  /* No pé, a conta à esquerda e à direita o tema do fundo. */
   const email = (cloudConfigurado() && cloudLogado()) ? CLOUD.email : '';
   const pe = h(`<div class="lat-pe">
     <button class="lat-conta" data-act="conta">
@@ -83,80 +83,14 @@ function montarLateral() {
         <i>${esc(email || 'só neste aparelho')}</i>
       </span>
     </button>
-    <button class="lat-bolha" data-act="cor" title="Cor do app"></button>
     <button class="lat-icone" data-act="tema" title="Tema do fundo">${iconO('sol')}</button>
   </div>`);
-  pe.querySelector('.lat-bolha').style.background = corMarca();
   acts(pe, {
     conta: () => { haptic(); irParaAba('ajustes'); },
-    cor: () => { haptic(); escolherEsquema(); },
     tema: () => { haptic(); telaTemas(currentScreen()); },
   });
   lat.appendChild(pe);
   return lat;
-}
-
-/* ---------- a cor do app ----------
-
-   Troca na hora, com a folha aberta: escolher cor às cegas e só ver o
-   resultado depois de fechar é escolher duas vezes. */
-function escolherEsquema(screen) {
-  const antes = S.settings.esquema;
-
-  const box = h(`<div>
-    <h3>Cor do app</h3>
-    <p class="desc">Vale para todas as telas. A cor de cada treino continua sendo dele.</p>
-    <div class="esquemas"></div>
-    <div class="sheet-actions">
-      <button class="pill-btn grey" data-x="no">Desfazer</button>
-      <button class="pill-btn" data-x="yes">Pronto</button>
-    </div>
-  </div>`);
-
-  const grade = box.querySelector('.esquemas');
-  const pintar = () => {
-    grade.querySelectorAll('.esquema').forEach((b) => {
-      b.classList.toggle('on', b.dataset.e === S.settings.esquema);
-    });
-    setAccent(corMarca(), box);
-  };
-
-  ESQUEMAS.forEach((e) => {
-    const b = h(`<button class="esquema" data-e="${e.id}">
-      <span class="esquema-cor" style="background:${corLegivel(e.cor)}"></span>
-      <span class="esquema-txt"><b>${esc(e.nome)}</b><i>${esc(e.desc)}</i></span>
-    </button>`);
-    b.addEventListener('click', () => {
-      S.settings.esquema = e.id;
-      saveNow();
-      haptic();
-      aplicarEsquema();
-      pintar();
-      repintarTelas();
-    });
-    grade.appendChild(b);
-  });
-
-  const r = openSheet(box, { center: true });
-  r.sheet.classList.add('com-form');
-  pintar();
-
-  box.querySelector('[data-x="no"]').addEventListener('click', () => {
-    S.settings.esquema = antes;
-    saveNow();
-    aplicarEsquema();
-    repintarTelas();
-    r.close();
-  });
-  box.querySelector('[data-x="yes"]').addEventListener('click', r.close);
-}
-
-/* Redesenha o que já está montado: as telas pintam o acento na hora em que são
-   construídas, então trocar a cor só aparece depois de reconstruir. */
-function repintarTelas() {
-  const sc = currentScreen();
-  if (sc) sc.refresh();
-  atualizarLateral();
 }
 
 /* Redesenhar a lateral é barato e mantém o item aceso coerente com a tela. */
@@ -310,12 +244,6 @@ function blocoSemana(selecionado, screen) {
   const hojeTs = Date.now();
   const box = h('<div class="bloco semana"></div>');
   const week = h('<div class="week"></div>');
-  const doSel = sessionsOn(selecionado);
-  const planoSel = treinoDoDia(selecionado);
-  /* o disco do dia aberto usa a cor do treino dele, casando com o cartão */
-  setAccent(doSel.length ? doSel[0].color
-    : (planoSel.treino ? planoSel.treino.color : contextAccent()), week);
-
   const domingo = new Date(inicioDaSemana(selecionado));
   for (let i = 0; i < 7; i++) {
     const d = new Date(domingo); d.setDate(domingo.getDate() + i);
@@ -884,8 +812,6 @@ function renderAjustes(el, screen) {
       }), 'Usado só para estimar as calorias do treino'));
 
   scroll.appendChild(h('<div class="section-title">Aparência</div>'));
-  scroll.appendChild(row('Cor do app', esquemaAtual().nome, () => escolherEsquema(screen),
-    'A cor de cada treino continua sendo dele'));
   scroll.appendChild(row('Tema', temaAtual().nome, () => telaTemas(screen), temaAtual().desc));
 
   /* ---- nuvem ---- */
@@ -1322,11 +1248,13 @@ function telaTemas(paiScreen) {
       </button>`);
       linha.addEventListener('click', () => {
         S.settings.tema = t.id;
-      S.settings.temaEscolhido = true;
+        S.settings.temaEscolhido = true;
         saveNow();
         aplicarTema(t.id);
+        setAccent(corMarca());
         haptic();
         screen.refresh();
+        atualizarLateral();
       });
       scroll.appendChild(linha);
     });
@@ -1667,9 +1595,8 @@ function workoutSpark(w) {
 
 function folderCard(w, screen, opts) {
   const o = opts || {};
-  const card = h(`<div class="folder${o.big ? ' big' : ''}" style="--fc:${w.color}">
+  const card = h(`<div class="folder${o.big ? ' big' : ''}">
     <div class="folder-body">
-      <div class="folder-strip"></div>
       <div class="folder-head">
         <b>${esc(w.name)}</b>
         ${o.noMenu ? '' : `<button class="kebab" data-act="menu">${icon('dots')}</button>`}
@@ -2629,7 +2556,7 @@ function openSessionDetail(id) {
 
 function boot() {
   aplicarTema(S.settings.tema);
-  aplicarEsquema();
+  setAccent(corMarca());
   aplicarLateral();
   ajustarTravaTela();   /* treino retomado depois de fechar o app */
   replaceRoot(buildRoot, 'root');

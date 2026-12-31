@@ -123,11 +123,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     'a coluna lista as mesmas abas da cápsula');
   ck(await ev("!!document.querySelector('.lateral .lat-pe')"),
     'e tem pé: quem você é de um lado, a aparência do outro');
-  ck(await ev("!!document.querySelector('.lat-bolha') && !!document.querySelector('.lat-icone')"),
-    'com a bolinha da cor do app e o botão do tema');
-  ck(await ev(`getComputedStyle(document.querySelector('.lat-bolha')).backgroundColor
-    === getComputedStyle(document.querySelector('.lat-topo b')).color`),
-    'a bolinha mostra a cor que está valendo, a mesma da marca');
+  ck(await ev("!!document.querySelector('.lat-icone')"), 'com o botão do tema');
   ck(await ev("document.querySelectorAll('.lateral .lat-item.on').length === 1"),
     'com exatamente um item aceso');
   ck(await ev("document.querySelector('.lateral .lat-item.on').textContent.trim() === 'Hoje'"),

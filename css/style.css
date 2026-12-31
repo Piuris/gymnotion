@@ -32,14 +32,11 @@
   --perigo: #FF453A;
   --alerta: #FFC300;
 
-  /* Três raios e mais nada: 12 para cartão e painel, 6 para campo e botão,
-     999 para pílula. Antes havia dezenove valores diferentes no arquivo, de 10
-     a 28, e o resultado era um sistema sem vocabulário — cada peça tinha o
-     arredondamento que parecia bom no dia em que foi escrita. */
-  --r-cartao: 12px;
-  --r-campo: 6px;
+  /* Quatro raios e mais nada: cartão, campo e botão, pílula, selo. */
+  --r-cartao: 22px;
+  --r-campo: 14px;
   --r-pilula: 9999px;
-  --r-selo: 4px;
+  --r-selo: 6px;
 
   /* nomes antigos, agora apontando para o vocabulário novo */
   --r-lg: var(--r-cartao);
@@ -64,36 +61,26 @@
    gráficos, anéis e marcadores em qualquer tema.
    ========================================================= */
 
-/* Ardósia: quatro degraus de superfície e nada mais.
-
-   O fundo não é um preto neutro — leva um viés azul que atravessa a escala
-   inteira, de #0A0C10 até a borda. É o que dá o ar de asa noturna sem pintar
-   nada de azul: a cor está na base, não em cima dela.
-
-   A separação entre um degrau e o seguinte é feita por **borda de um pixel**, e
-   não por sombra. Sombra empilha camadas falsas; a borda diz onde a superfície
-   começa e termina, e continua dizendo quando duas superfícies têm quase a
-   mesma luminosidade. Por isso `--line` aqui é uma cor sólida e não um branco
-   translúcido: sobre o cartão e sobre o fundo ela tem exatamente o mesmo peso. */
+/* Escuro, o padrão: um preto quase puro e dois cinzas neutros. Os cartões se
+   separam do fundo só pelo tom, sem borda nem sombra. */
 :root[data-tema="ardosia"] {
-  --bg: #0A0C10; /* 0 — a tela */
-  --card: #0F1319; /* 1 — cartão, barra */
-  --card-2: #161B22; /* 2 — painel dentro do cartão */
-  --line: #232A33; /* a borda de um pixel que separa os três */
-  --line-forte: #39424E; /* separador de seção, um degrau mais visível */
+  --bg: #0B0B0C; /* a tela */
+  --card: #171719; /* cartão, campo */
+  --card-2: #212124; /* painel dentro do cartão, quadro do exercício */
+  --line: rgba(255, 255, 255, .07);
   --txt: #FFFFFF;
-  --txt-corpo: #D0D6E0;
-  --txt-2: #8B95A3;
-  --txt-3: #646E7C;
-  --fill-1: rgba(255, 255, 255, .03);
-  --fill-2: rgba(255, 255, 255, .06);
-  --fill-3: rgba(255, 255, 255, .14);
-  --sheet-bg: #0F1319;
-  --tabbar-bg: rgba(10, 12, 16, .92);
-  --vidro: rgba(15, 19, 25, .86);
-  --input-bg: rgba(255, 255, 255, .02);
-  --toast-bg: rgba(22, 27, 34, .96);
-  --sombra: rgba(0, 0, 0, .6);
+  --txt-corpo: #D4D4D8;
+  --txt-2: #98989F;
+  --txt-3: #6E6E75;
+  --fill-1: rgba(255, 255, 255, .05);
+  --fill-2: rgba(255, 255, 255, .10);
+  --fill-3: rgba(255, 255, 255, .20);
+  --sheet-bg: #1B1B1E;
+  --tabbar-bg: rgba(20, 20, 22, .92);
+  --vidro: rgba(30, 30, 33, .84);
+  --input-bg: rgba(255, 255, 255, .05);
+  --toast-bg: rgba(38, 38, 41, .96);
+  --sombra: rgba(0, 0, 0, .5);
 }
 
 :root[data-tema="grafite"] {
@@ -139,18 +126,18 @@
 }
 
 :root[data-tema="claro"] {
-  --bg: #F2F2F7;
+  --bg: #F6F6F4;
   --card: #FFFFFF;
-  --card-2: #E9E9EF;
-  --line: rgba(0, 0, 0, .10);
-  --txt: #0A0A0C;
+  --card-2: #EFEFEC;
+  --line: rgba(0, 0, 0, .07);
+  --txt: #111111;
   --txt-corpo: #3A3A42;
   --txt-2: #6C6C74;
   --txt-3: #A0A0A8;
 
   /* invertidas: brancos translúcidos sumiriam sobre fundo claro */
-  --fill-1: rgba(0, 0, 0, .05);
-  --fill-2: rgba(0, 0, 0, .09);
+  --fill-1: rgba(0, 0, 0, .04);
+  --fill-2: rgba(0, 0, 0, .07);
   --fill-3: rgba(0, 0, 0, .20);
   --fill-forte: rgba(0, 0, 0, .35);
   --contraste: #000000;
@@ -281,7 +268,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   border-radius: 50%;
   background: var(--fill-1);
   display: flex; align-items: center; justify-content: center;
-  color: var(--accent);
+  color: var(--txt);
   transition: transform .12s, background .15s;
 }
 .icon-btn:active { transform: scale(.92); background: var(--fill-2); }
@@ -362,14 +349,14 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 .thumb {
   width: 58px; height: 58px; flex: 0 0 58px;
-  border-radius: var(--r-md);
+  border-radius: var(--r-campo);
   background: var(--card-2);
   display: flex; align-items: center; justify-content: center;
   overflow: hidden;
 }
 .thumb svg { width: 30px; height: 30px; fill: var(--accent); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.thumb.round { border-radius: 50%; width: 40px; height: 40px; flex-basis: 40px; border: 1px solid var(--line); }
+.thumb.round { border-radius: 13px; width: 44px; height: 44px; flex-basis: 44px; }
 .thumb.round svg { width: 22px; height: 22px; }
 
 .exrow-name { flex: 1; min-width: 0; }
@@ -414,42 +401,21 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .folders {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 18px 16px;
-  padding: 8px 16px 24px;
+  gap: 14px;
+  padding: 4px 16px 24px;
 }
 
 .folder {
   position: relative;
-  padding-top: 10px;
   transition: transform .14s;
 }
 .folder:active { transform: scale(.97); }
-
-/* aba de trás */
-.folder::before {
-  content: '';
-  position: absolute;
-  left: 6px; right: 24px; top: 0;
-  height: 22px;
-  border-radius: 12px 12px 0 0;
-  background: var(--fc, var(--accent));
-  filter: brightness(.72);
-}
 
 .folder-body {
   position: relative;
   border-radius: var(--r-cartao);
   background: var(--card);
   overflow: hidden;
-  box-shadow: 0 1px 0 var(--fill-1) inset;
-}
-
-/* faixa colorida do topo */
-.folder-strip {
-  height: 12px;
-  background: var(--fc, var(--accent));
-  border-radius: 12px 12px 0 0;
-  transform: translateY(2px);
 }
 
 .folder-head {
@@ -474,8 +440,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .folder-graph svg { display: block; width: 100%; height: 100%; }
 
 .folder-foot {
-  border-top: 1px solid var(--line);
-  padding: 12px 8px;
+  padding: 12px 8px 14px;
   text-align: center;
   font-size: 16px; font-weight: 510;
 }
@@ -496,14 +461,14 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   padding: 4px 0;
   border-radius: var(--r-campo);
 }
-.day .dow { font-size: 14px; color: var(--txt-3); }
+.day .dow { font-size: 12.5px; color: var(--txt-3); }
 /* O dia aberto vira um disco cheio na cor do contexto, como na referencia:
    marca o lugar sem precisar de uma barra de titulo dizendo a data. */
 .day .num {
   width: 40px; height: 40px; line-height: 40px;
   margin: 3px auto 0;
   border-radius: 50%;
-  font-size: 19px; font-weight: 510; color: var(--txt-3);
+  font-size: 17px; font-weight: 510; color: var(--txt-2);
   transition: background .18s, color .18s;
 }
 .day.sel .num {
@@ -624,7 +589,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 }
 .tab svg { width: 21px; height: 21px; }
 .tab span { font-size: 11px; font-weight: 510; line-height: 1.2; }
-.tab.on { background: var(--a15); color: var(--accent); }
+.tab.on { background: var(--fill-2); color: var(--txt); }
 
 /* Treino rolando enquanto se olha outra aba: uma faixa no topo leva de volta. */
 .faixa-ativo {
@@ -645,8 +610,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 .timer {
   text-align: center;
-  font-size: 54px; font-weight: 510;
-  letter-spacing: 2px;
+  font-size: 56px; font-weight: 590;
+  letter-spacing: 0;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
   padding: 10px 0 22px;
@@ -655,12 +620,11 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 .ex-item {
   display: flex; align-items: center; gap: 11px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
 }
 .ex-item .name {
   flex: 1; min-width: 0;
-  font-size: 15.5px; font-weight: 500; letter-spacing: -0.17px;
+  font-size: 16.5px; font-weight: 510; letter-spacing: -0.2px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .ex-item .chev { width: 20px; height: 20px; flex: 0 0 20px; fill: none; stroke: var(--txt); stroke-width: 2.4; stroke-linecap: round; }
@@ -726,13 +690,12 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 .set-row {
   display: flex; align-items: center; gap: 10px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
+  padding: 9px 16px;
 }
 .field {
   flex: 1; min-width: 0;
   height: 46px;
-  border-radius: var(--r-pilula);
+  border-radius: var(--r-campo);
   background: var(--card);
   display: flex; align-items: center; justify-content: center; gap: 3px;
   padding: 0 6px;
@@ -1202,61 +1165,57 @@ body.arrastando-algo .scroll { overflow: hidden; }
    título fixa: ocupa menos e diz mais. */
 .sec { padding: 22px 16px 12px; }
 .sec .eyebrow {
-  font-size: 12px; font-weight: 510;
-  letter-spacing: 1.5px; text-transform: uppercase;
-  color: var(--accent);
+  font-size: 14px; font-weight: 510;
+  color: var(--txt-2);
 }
 .sec h2 {
-  margin: 5px 0 0;
-  font-size: 30px; font-weight: 590; letter-spacing: -0.36px; line-height: 1.08;
+  margin: 2px 0 0;
+  font-size: 34px; font-weight: 700; letter-spacing: -0.9px; line-height: 1.08;
 }
 .sec .sub { margin-top: 6px; font-size: 15px; color: var(--txt-corpo); line-height: 1.5; }
 
-/* O cartão-herói é pintado com a cor do item, e o texto usa --on-accent, que
-   já é calculado por luminância: sobre lima ele sai preto, sobre roxo, branco. */
+/* O cartão do treino do dia é neutro como os outros: a cor do treino fica no
+   botão, que é a ação. */
 .hero {
   position: relative; overflow: hidden;
-  margin: 4px 16px 6px;
+  margin: 0 16px 6px;
   border-radius: var(--r-cartao);
-  min-height: 196px;
-  padding: 22px;
-  background: var(--accent);
-  color: var(--on-accent, #000);
-  display: flex; flex-direction: column; justify-content: space-between;
-  text-align: left;
+  padding: 20px;
+  background: var(--card);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 22px;
+  text-align: left; cursor: pointer;
 }
-.hero-aneis {
-  position: absolute; right: -74px; top: -34px;
-  width: 300px; height: 300px;
-  opacity: .3; pointer-events: none;
-}
-.hero-aneis circle { fill: none; stroke: currentColor; stroke-width: 1.1; }
-.hero-topo, .hero-base { position: relative; }
-.hero-eyebrow {
-  font-size: 12.5px; font-weight: 510;
-  letter-spacing: 1.5px; text-transform: uppercase;
-  opacity: .62;
-}
+.hero-eyebrow { font-size: 14px; font-weight: 510; color: var(--txt-2); padding-right: 44px; }
 .hero-titulo {
-  margin-top: 6px;
-  font-size: 40px; font-weight: 590; letter-spacing: -0.88px; line-height: 1.02;
+  margin-top: 4px;
+  font-size: 40px; font-weight: 700; letter-spacing: -1.1px; line-height: 1.04;
   word-break: break-word;
 }
-.hero-titulo.longo { font-size: 30px; letter-spacing: -0.36px; }
-.hero-num { font-size: 17px; font-weight: 510; }
-.hero-nota { margin-top: 3px; font-size: 14.5px; opacity: .6; }
+.hero-titulo.longo { font-size: 30px; letter-spacing: -0.6px; }
+.hero-num { font-size: 16.5px; color: var(--txt-2); }
+.hero-nota { margin-top: 3px; font-size: 14.5px; color: var(--txt-3); }
 .hero:active { transform: scale(.99); }
+
+.hero-acao {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  width: 100%; height: 54px; margin-top: 18px;
+  border-radius: 16px;
+  background: var(--accent); color: var(--on-accent, #000);
+  font-size: 17px; font-weight: 590;
+  transition: transform .12s;
+}
+.hero-acao svg { width: 17px; height: 17px; fill: currentColor; }
+.hero-acao:active { transform: scale(.98); }
 
 /* Botão discreto no canto do herói, para mexer só naquele dia. */
 .hero-menu {
   position: absolute; top: 14px; right: 14px;
   width: 38px; height: 38px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  color: var(--on-accent, #000);
-  background: rgba(0, 0, 0, .10);
+  color: var(--txt); background: var(--fill-2);
 }
-.hero-menu svg { width: 19px; height: 19px; fill: currentColor; opacity: .75; }
-.hero-menu:active { background: rgba(0, 0, 0, .2); }
+.hero-menu svg { width: 19px; height: 19px; fill: none; }
+.hero-menu:active { background: var(--fill-3); }
 
 /* Uma linha por dia da semana no plano de treino. */
 .plano-dia {
@@ -1297,31 +1256,14 @@ body.arrastando-algo .scroll { overflow: hidden; }
    que faz a sequência parecer um roteiro em vez de linhas soltas. */
 .linha-tempo { padding: 2px 16px 10px; }
 .lt-item {
-  position: relative;
   display: flex; align-items: center; gap: 14px;
-  padding: 6px 0 18px;
+  padding: 8px 0;
   width: 100%; text-align: left;
 }
-.lt-item:last-child { padding-bottom: 6px; }
-.lt-item:not(:last-child)::before {
-  content: ''; position: absolute;
-  left: 25px; top: 58px; bottom: 0;
-  width: 2px; border-radius: 2px;
-  background: var(--a22);
-}
-.lt-bolha {
-  position: relative; z-index: 1;
-  width: 52px; height: 52px; flex: 0 0 52px;
-  border-radius: 50%;
-  background: var(--a22);
-  display: flex; align-items: center; justify-content: center;
-  overflow: hidden;
-}
-.lt-bolha svg { width: 24px; height: 24px; fill: var(--accent); }
-.lt-bolha img { width: 100%; height: 100%; object-fit: cover; }
+.lt-bolha .thumb { width: 52px; height: 52px; flex-basis: 52px; }
 .lt-txt { flex: 1; min-width: 0; }
 .lt-txt b {
-  display: block; font-size: 19px; font-weight: 510; letter-spacing: -0.21px;
+  display: block; font-size: 17.5px; font-weight: 510; letter-spacing: -0.21px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lt-txt span { display: block; margin-top: 3px; font-size: 14.5px; color: var(--txt-2); }
@@ -1485,27 +1427,18 @@ body.arrastando-algo .scroll { overflow: hidden; }
 }
 .stat {
   background: var(--card);
-  border: 1px solid var(--line);
   border-radius: var(--r-md);
   padding: 15px 16px 16px;
   text-align: left;
   min-width: 0;
-  transition: transform .14s, border-color .15s;
 }
-.stat:active { transform: scale(.98); }
-.stat:hover { border-color: var(--a35); }
 .stat-rot {
-  font-size: 11.5px; font-weight: 510;
-  letter-spacing: 1.2px; text-transform: uppercase;
+  font-size: 14px; font-weight: 510;
   color: var(--txt-2);
 }
-/* Três cartões lado a lado, cada número na sua cor, davam três acentos
-   disputando a mesma linha — e o da academia saía branco quando não havia
-   treino, o que fazia a fileira parecer inconsistente em vez de colorida. O
-   número é branco; quem identifica a coisa é a barra embaixo dele. */
 .stat b {
   display: block; margin-top: 8px;
-  font-size: clamp(20px, 5.5vw, 27px); font-weight: 590; letter-spacing: -0.32px;
+  font-size: clamp(20px, 5.5vw, 27px); font-weight: 650; letter-spacing: -0.5px;
   color: var(--txt);
   font-variant-numeric: tabular-nums;
 }
@@ -1522,7 +1455,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
 .bloco {
   margin: 0 16px 14px;
   background: var(--card);
-  border: 1px solid var(--line);
   border-radius: var(--r-md);
   padding: 15px 0 6px;
   overflow: hidden;
@@ -1537,8 +1469,7 @@ body.arrastando-algo .scroll { overflow: hidden; }
 
 .bloco-rot {
   padding: 0 16px 12px;
-  font-size: 11.5px; font-weight: 510;
-  letter-spacing: 1.2px; text-transform: uppercase;
+  font-size: 14px; font-weight: 510;
   color: var(--txt-2);
 }
 .bloco > .tarefa:last-child { border-bottom: 0; }
@@ -1632,15 +1563,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
-  /* A bolinha é a cor do app em pessoa: ela mostra o que está valendo e é o
-     botão que troca — não precisa de rótulo porque ela é o próprio rótulo. */
-  .lat-bolha {
-    width: 16px; height: 16px; flex: 0 0 16px;
-    border-radius: 50%;
-    border: 1px solid var(--fill-3);
-    transition: transform .14s;
-  }
-  .lat-bolha:hover { transform: scale(1.16); }
   .lat-icone {
     width: 26px; height: 26px; flex: 0 0 26px;
     border-radius: 50%;
@@ -1650,29 +1572,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
   }
   .lat-icone svg { width: 15px; height: 15px; }
   .lat-icone:hover { color: var(--txt); background: var(--fill-1); }
-}
-
-/* ---------- a folha que troca a cor ---------- */
-.esquemas { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
-.esquema {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 12px;
-  border-radius: var(--r-campo);
-  border: 1px solid transparent;
-  text-align: left;
-  transition: background .15s, border-color .15s;
-}
-.esquema:hover { background: var(--fill-1); }
-.esquema.on { background: var(--a15); border-color: var(--a35); }
-.esquema-cor {
-  width: 26px; height: 26px; flex: 0 0 26px;
-  border-radius: 50%;
-  border: 1px solid var(--fill-3);
-}
-.esquema-txt { flex: 1; min-width: 0; }
-.esquema-txt b { display: block; font-size: 15px; font-weight: 510; }
-.esquema-txt i {
-  display: block; font-style: normal; font-size: 12.5px; color: var(--txt-2);
 }
 
 /* A série de preparo que acabou de ser recalculada pisca uma vez: o número
@@ -1691,32 +1590,17 @@ body.arrastando-algo .scroll { overflow: hidden; }
 
 /* ---------- hoje ---------- */
 
-.bloco.semana { padding: 10px 0 0; }
+.bloco.semana { padding: 12px 0 0; }
 .semana .week { padding: 0 6px 10px; }
 .semana-pe {
   display: block; width: 100%; text-align: left;
-  padding: 12px 16px 15px;
-  border-top: 1px solid var(--line);
+  padding: 8px 16px 17px;
 }
 .semana-pe:active { background: var(--fill-1); }
 .semana-txt { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .semana-txt .meta-linha { padding: 0; font-size: 16px; letter-spacing: -0.17px; }
 .semana-txt i { font-style: normal; font-size: 14px; color: var(--txt-2); }
 .semana-pe .progress.mini { display: block; width: 100%; margin: 9px 0 0; }
-
-.hero { min-height: 0; gap: 26px; padding: 20px; cursor: pointer; }
-.hero-acao {
-  display: flex; align-items: center; justify-content: center; gap: 9px;
-  width: 100%; height: 50px; margin-top: 18px;
-  border-radius: var(--r-pilula);
-  /* o negativo do cartão: o fundo é a cor do texto e o texto é a cor do treino */
-  background: var(--on-accent, #000); color: var(--accent);
-  font-size: 17px; font-weight: 590;
-  transition: transform .12s;
-}
-.hero-acao svg { width: 17px; height: 17px; fill: currentColor; }
-.hero-acao:active { transform: scale(.98); }
-.hero-menu svg { fill: none; }
 
 /* ---------- treinos ---------- */
 
@@ -1728,7 +1612,7 @@ body.arrastando-algo .scroll { overflow: hidden; }
 .plano-resumo:active { background: var(--card-2); }
 .plano-resumo .bloco-rot { display: flex; justify-content: space-between; }
 .plano-resumo .bloco-rot em {
-  font-style: normal; font-size: 13.5px; letter-spacing: 0; text-transform: none; color: var(--accent);
+  font-style: normal; font-size: 13.5px; letter-spacing: 0; text-transform: none; color: var(--txt);
 }
 .plano-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; padding: 0 12px; }
 .plano-dias > div { text-align: center; min-width: 0; }
@@ -1756,7 +1640,7 @@ body.arrastando-algo .scroll { overflow: hidden; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 button.ex-item { width: 100%; text-align: left; }
-.ex-item.atual { background: var(--a10); box-shadow: inset 3px 0 0 var(--accent); }
+.ex-item.atual { background: var(--card); border-radius: 20px; margin: 0 8px; padding-left: 8px; padding-right: 8px; }
 .ex-item.feito .name { color: var(--txt-2); }
 
 .pill-btn.proximo { margin-top: 18px; }
@@ -1803,4 +1687,10 @@ button.ex-item { width: 100%; text-align: left; }
     right: calc(16px + max(0px, (100% - var(--lateral) - var(--miolo)) / 2));
   }
   .folders { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+
+/* No claro, cartão branco sobre fundo quase branco precisa de um fio de sombra
+   para se destacar. */
+:root[data-tema="claro"] :is(.bloco, .stat, .folder-body, .hero, .chart-card, .field) {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .04);
 }

@@ -82,104 +82,28 @@ Dois cuidados na interface:
 Na faixa da semana, ponto cheio é dia treinado — na cor do treino daquele dia — e
 anel vazado é descanso coberto.
 
-## O sistema visual: instrumento, não pintura
+## O sistema visual: escuro, liso e quieto
 
-O desenho segue uma referência de sistema no estilo do Linear — escuro, denso,
-sem ornamento — adaptada a uma regra que este app já tinha e não abriu mão: a
-cor identifica a coisa. O que mudou foi **onde** a cor aparece e **quanto peso**
-o resto do sistema carrega.
+O fundo é quase preto (`#0B0B0C`) e os cartões são um cinza neutro (`#171719`).
+**O que separa um do outro é o tom**, sem borda, sem sombra e sem linha entre os
+itens das listas. Quatro raios e mais nada: `22px` no cartão, `14px` em campo e
+quadro de exercício, `9999px` na pílula, `6px` no selo.
 
-### Quatro superfícies e uma borda
+O título de cada tela é grande e pesado (34px, 700); todo o resto fica em 510 ou
+menos, com o apoio em cinza. Rótulo é texto normal, não caixa-alta espaçada.
 
-O fundo não é preto neutro: leva um viés azul que atravessa a escala inteira,
-de `#0A0C10` até a borda. É o que dá o ar de asa noturna sem pintar nada de
-azul — a cor está na base, não em cima dela.
+**A cor fica na ação e no dado.** O cartão do treino do dia é neutro como os
+outros, e a cor do treino aparece no botão de iniciar, nos gráficos, nas
+marcações e no plano da semana.
 
-| Degrau | Cor | Onde |
-|---|---|---|
-| 0 | `#0A0C10` | a tela |
-| 1 | `#0F1319` | cartão, barra, folha |
-| 2 | `#161B22` | painel dentro do cartão |
-| — | `#232A33` | a borda de um pixel que separa os três |
+Os tamanhos de texto vêm da fonte do sistema (SF Pro no iPhone). Uma fonte de
+rede quebraria o app offline, que é a única promessa que ele não pode furar.
 
-**A separação é feita por borda, não por sombra.** Sombra empilha camadas
-falsas; a borda diz onde a superfície começa e termina, e continua dizendo
-quando dois degraus têm quase a mesma luminosidade. Por isso `--line` no tema
-Ardósia é cor sólida e não branco translúcido: sobre o cartão e sobre o fundo
-ela tem exatamente o mesmo peso. Sombra só onde algo de fato flutua — a cápsula
-das abas, a folha, o aviso de descanso.
+## Neutro fora do treino
 
-### Três raios, e mais nada
-
-`12px` para cartão e painel, `6px` para campo e botão, `9999px` para pílula,
-`4px` para selo. Antes havia **dezenove** valores diferentes no arquivo, de 10 a
-28: cada peça tinha o arredondamento que parecia bom no dia em que foi escrita,
-e o conjunto não tinha vocabulário nenhum.
-
-### O peso para de gritar
-
-A escala de peso vai de 400 a 590 e para aí — nada de 700 ou 800. Um número de
-27px em peso 800 na cor da tela não é ênfase, é ruído: quando tudo grita,
-nada é ouvido. O passe trocou 110 declarações de peso no arquivo.
-
-### O espacejamento sai do corpo, não do olho
-
-A regra da referência: `-0.022em` de 40px para cima, `-0.012em` entre 20 e 32,
-`-0.011em` na faixa de leitura, nada abaixo disso. O arquivo tinha trinta
-valores escolhidos um a um, quase todos mais apertados do que a regra pede — o
-que fazia título grande parecer espremido em vez de firme. Agora o
-espacejamento é função do tamanho.
-
-### Inter fica de fora, a métrica dela não
-
-Inter é a fonte da referência, e ela viria de um CDN — uma fonte de rede quebra
-o app offline, que é a única promessa que ele não pode furar. A fonte do sistema
-(SF Pro no iPhone) tem construção parecida e já está no aparelho. O que dá para
-trazer é a métrica: corpo 16 com entrelinha 1.5, quatro degraus de texto
-(`#FFFFFF` título, `#D0D6E0` leitura, `#8B95A3` apoio, `#646E7C` apagado) e
-números tabulares em toda parte.
-
-### A cor virou lanterna
-
-A cor identifica a coisa, e por isso não preenche área grande nem pinta número
-que é só dado. Os cartões de número são brancos. O que continua colorido: o
-cartão do treino (um por tela), as barras de progresso, a faixa de cada pasta e a
-curva de cada gráfico.
-
-## Dois eixos de cor: o tema e o esquema
-
-Até aqui só existia um. O **tema** diz de que cor é o fundo; o **esquema** diz de
-que cor é o app em cima dele.
-
-Existe **uma** cor de marca, `corMarca()`, escolhida entre cinco opções — rosa,
-royal, amarelo, verde e vinho. Quatro delas são pastel de propósito: sobre um
-fundo quase preto têm contraste de sobra e não berram como um saturado berra. O
-royal é a exceção que puxou a regra de legibilidade descrita adiante.
-
-`contextAccent()`, que devolvia o branco do tema, passou a devolver a marca. A
-regra "cor identifica a coisa" continua de pé, só mudou o contraste que a
-sustenta: o que identifica um treino é ele ter uma cor **própria**, diferente da
-do app — antes era branco contra colorido, agora é marca contra a cor do treino.
-
-**Uma exceção, e só uma:** a cor de cada treino, que identifica um treino
-específico e vem da paleta de doze.
-
-### O ajuste de legibilidade é medido, não chutado
-
-Um pastel sobre fundo branco some. Um azul royal sobre quase preto fica em 3,5
-de contraste, abaixo dos 4,5 que a leitura pede — e a cor de marca é usada em
-texto de 12px. São o mesmo problema em sentidos opostos, e por um tempo só um
-deles era tratado, com um "escurece 52%" chutado que salvava o pastel no branco
-e afundava qualquer cor que já fosse escura.
-
-`corLegivel()` mede: puxa a cor para o branco (fundo escuro) ou para o preto
-(fundo claro), de 4% em 4%, até passar de 4,5:1 contra o fundo do tema. **Cor
-que já passa não é tocada** — é por isso que os pastéis continuam exatamente
-como foram escolhidos, e é por isso que o royal aparece como `#5176E3` no escuro
-e como o `#305CDE` declarado no claro.
-
-A bolinha da lista mostra a cor **como ela vai aparecer**, e não o hexadecimal
-guardado: escolher por uma amostra que não é o resultado é escolher no escuro.
+Botões, navegação e gráficos gerais são brancos no escuro e pretos no claro
+(`neutro`, em `TEMAS`). Assim a cor significa sempre a mesma coisa: isto pertence
+a este treino. A escolha de "cor do app" que existia antes saiu por isso.
 
 ### Recolher a coluna
 
@@ -191,12 +115,6 @@ O estado mora num atributo do documento (`data-lateral`) e não numa classe da
 coluna, porque quem precisa saber a largura é o CSS inteiro — `--lateral` empurra
 as telas, o fundo dos painéis e o recuo da barra de topo. Uma classe na própria
 coluna não alcançaria nada disso.
-
-### Onde se troca
-
-Na bolinha do pé da coluna lateral, e em Ajustes → Cor do app. A folha
-troca **na hora**, com ela aberta: escolher cor às cegas e só ver o resultado
-depois de fechar é escolher duas vezes. "Desfazer" devolve a de antes.
 
 ## A regra da cor
 
@@ -214,7 +132,7 @@ Onde isso está implementado:
 - `--on-accent` é preto ou branco conforme a luminância da cor, para o texto
   dentro de botões preenchidos continuar legível em amarelo ou verde-limão.
 
-Fora do treino vale a cor do app. Nos painéis, a cor sai **do dia que está sendo
+Fora do treino vale o neutro do tema. Nos painéis, a cor sai **do dia que está sendo
 visto**, não do último treino registrado (`accentPainel(quando)`). E um gráfico
 que junta treinos diferentes não tem uma cor só: no *Volume por treino* a linha
 fica neutra e **cada ponto leva a cor do seu treino**.
@@ -407,7 +325,7 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [tools/flow-test.js](tools/flow-test.js) | Teste de fumaça do percurso completo, de app vazio a treino salvo |
 | [tools/features-test.js](tools/features-test.js) | Testa tipos de série, última execução, séries por grupo, recorde, correção e backup |
 | [tools/cloud-test.js](tools/cloud-test.js) | Testa o backup na nuvem contra um servidor falso, sem tocar num projeto real |
-| [tools/theme-test.js](tools/theme-test.js) | Testa a tela de login e os temas, e fotografa os cinco |
+| [tools/theme-test.js](tools/theme-test.js) | Testa a tela de login e os temas, e fotografa todos |
 | [tools/gym-test.js](tools/gym-test.js) | Testa tela acesa, substituir exercício, reordenar e as análises |
 | [tools/catalog-test.js](tools/catalog-test.js) | Testa o catálogo, a foto por aparelho, a migração e a cor neutra |
 | [tools/logging-test.js](tools/logging-test.js) | Testa limpar a busca e o início automático do treino ao anotar |
@@ -549,7 +467,7 @@ do grupo muscular, sem quebrar nada.
 - **Meta semanal com descanso automático**: quantos treinos foram de quantos, e as
   últimas 8 semanas lado a lado na aba *Evolução*.
 - **Plano da semana**: um treino para cada dia, com troca avulsa de um dia só.
-- Escolher entre cinco temas (*Ajustes → Tema*), do preto puro ao claro.
+- Escolher entre seis temas (*Ajustes → Tema*), do preto puro ao claro.
 - Exportar e importar backup em `.json` (*Ajustes*).
 - Guardar uma cópia na nuvem e restaurá-la em outro aparelho, se o Firebase
   estiver configurado.
@@ -603,7 +521,7 @@ contagem da semana e o `localStorage` bateram.
 
 ## Temas
 
-Cinco: **Preto** (padrão), **Grafite**, **Meia-noite**, **Sépia** e **Claro**. O
+Seis: **Escuro** (padrão), **Preto**, **Grafite**, **Meia-noite**, **Sépia** e **Claro**. O
 tema muda só a base — fundo, cartões e texto. A cor de cada treino continua
 mandando em botões, cronômetro, anéis, gráficos e marcadores, em qualquer tema.
 
@@ -619,16 +537,11 @@ sumiria, então esse tema reserva uma faixa escura na altura da barra de status.
 Para adicionar um tema: crie o bloco no CSS e acrescente uma entrada em `TEMAS`
 (em [js/store.js](js/store.js)). Para remover, apague os dois.
 
-## O tema Ardósia
+## O tema padrão
 
-O desenho novo trouxe uma base cinza-azulada — fundo `#0B0E12`, cartão `#151A20`
-e uma borda visível, que é o que separa cartão de fundo sem precisar de sombra.
-Ela entrou como um tema a mais, **Ardósia**, e virou o padrão.
-
-Trocar o padrão não bastaria: quem já usava o app tem o tema gravado, e ficaria
-para trás. Por isso existe `settings.temaEscolhido`, ligado só quando alguém
-escolhe um tema na mão — até lá, o app acompanha o padrão quando ele muda. Quem
-tinha escolhido Preto de propósito continua no Preto.
+O padrão é o **Escuro** (id interno `ardosia`, mantido para não perder a escolha
+de quem já usava). `settings.temaEscolhido` só liga quando alguém escolhe um tema
+na mão; até lá, o app acompanha o padrão quando ele muda.
 
 ## Barra de abas: o que sobrou de duas correções antigas
 

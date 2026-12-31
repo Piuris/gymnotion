@@ -189,16 +189,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ck(await ev("S.workouts[0].exercises[2].equip === 'Peso corporal'"), '"Sem equipamento" foi renomeado');
   ck(await ev("!!findExercise(S.workouts[0].exercises[0].exId)"), 'todo exId migrado existe no catálogo');
 
-  console.log('\ncor do app fora do treino:');
+  console.log('\nneutro fora do treino:');
   await ev("popToRoot(); irParaAba('hoje');"); await sleep(400);
-  /* a ofensiva saiu da academia; o acento neutro aparece na sobrancelha */
-  const fab = await ev("getComputedStyle(currentScreen().el.querySelector('.sec .eyebrow')).color");
+  const fab = await ev("getComputedStyle(currentScreen().el.querySelector('.tab.on')).color");
   const marcaRGB = await ev(`(function () {
     var c = corMarca().replace('#', '');
     return 'rgb(' + parseInt(c.slice(0,2),16) + ', ' + parseInt(c.slice(2,4),16) + ', ' + parseInt(c.slice(4,6),16) + ')';
   })()`);
-  ck(fab === marcaRGB, 'a sobrancelha da academia sai na cor do app (veio ' + fab + ')');
-  ck(await ev("contextAccent() === corMarca()"), 'o acento padrão é a cor do app');
+  ck(fab === marcaRGB, 'fora do treino o app é neutro (veio ' + fab + ')');
+  ck(await ev("contextAccent() === corMarca()"), 'o acento padrão é o neutro do tema');
   await shot('cat3-treinos-neutro');
 
   await ev("openWorkout(S.workouts[0].id, 'view')"); await sleep(600);
@@ -209,7 +208,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   await ev("S.settings.tema = 'claro'; aplicarTema('claro'); popToRoot(); irParaAba('hoje');");
   await sleep(400);
-  const claro = await ev("getComputedStyle(currentScreen().el.querySelector('.sec .eyebrow')).color");
+  const claro = await ev("getComputedStyle(currentScreen().el.querySelector('.tab.on')).color");
   ck(claro !== 'rgb(255, 255, 255)', 'no tema claro o neutro escurece, senão sumiria (veio ' + claro + ')');
   await ev("S.settings.tema = 'preto'; aplicarTema('preto');");
 
