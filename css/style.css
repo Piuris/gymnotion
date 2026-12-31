@@ -44,6 +44,10 @@
   --r-sm: var(--r-campo);
 
   --safe-t: env(safe-area-inset-top, 0px);
+  /* o iOS desfoca a faixa do relógio nos apps instalados, e o desfoque passa um
+     pouco dela para baixo. A folga tira o cabeçalho de lá; onde não há faixa
+     (computador, navegador) ela é zero */
+  --topo: calc(var(--safe-t) + min(var(--safe-t), 16px));
   --safe-b: env(safe-area-inset-bottom, 0px);
   --tabbar-h: 58px;
   /* O iPhone reserva 34px embaixo para o indicador de gesto. Reservar tudo isso
@@ -241,7 +245,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   padding-bottom: calc(var(--abas-total) + 16px);
   /* as telas de aba não têm mais barra de título, e era ela que reservava a
      faixa do relógio e da câmera; sem isto o conteúdo nasce embaixo dela */
-  padding-top: calc(var(--safe-t) + 10px);
+  padding-top: calc(var(--topo) + 10px);
 }
 .screen.com-abas > .scroll > .sec:first-child { padding-top: 4px; }
 
@@ -249,7 +253,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 .nav {
   display: flex; align-items: center; gap: 12px;
-  padding: calc(var(--safe-t) + 10px) 16px 12px;
+  padding: calc(var(--topo) + 10px) 16px 12px;
   min-height: 56px;
 }
 
@@ -611,7 +615,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .faixa-ativo {
   flex: 0 0 auto;
   display: flex; align-items: center; gap: 9px;
-  padding: calc(var(--safe-t) + 11px) 16px 11px;
+  padding: calc(var(--topo) + 11px) 16px 11px;
   background: var(--a15);
   border-bottom: 1px solid var(--a35);
   font-size: 14.5px; text-align: left;
