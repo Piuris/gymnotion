@@ -18,16 +18,18 @@ const LARGO = { w: 1568, h: 900 };
 const ESTREITO = { w: 393, h: 852 };
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PROFILE, '--remote-debugging-port=' + PORT,
     `--window-size=${LARGO.w},${LARGO.h}`, 'about:blank',
   ], { stdio: 'ignore' });
@@ -117,8 +119,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     'e a cápsula de baixo some');
   ck(await ev(`Math.round(${tela()}.getBoundingClientRect().left) === ${232}`),
     'as telas começam depois dela');
-  ck(await ev("document.querySelectorAll('.lateral .lat-item').length === MODULOS.length + 1"),
-    'a coluna lista o Painel e os módulos');
+  ck(await ev("document.querySelectorAll('.lateral .lat-item').length === ABAS.length"),
+    'a coluna lista as mesmas abas da cápsula');
   ck(await ev("!!document.querySelector('.lateral .lat-pe')"),
     'e tem pé: quem você é de um lado, a aparência do outro');
   ck(await ev("!!document.querySelector('.lat-bolha') && !!document.querySelector('.lat-icone')"),
@@ -128,67 +130,73 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     'a bolinha mostra a cor que está valendo, a mesma da marca');
   ck(await ev("document.querySelectorAll('.lateral .lat-item.on').length === 1"),
     'com exatamente um item aceso');
-  ck(await ev("document.querySelector('.lateral .lat-item.on').textContent.trim() === 'Painel'"),
-    'e ele é o Painel, que é onde o app abre');
-  await shot('dk1-painel');
+  ck(await ev("document.querySelector('.lateral .lat-item.on').textContent.trim() === 'Hoje'"),
+    'e ele é o Hoje, que é onde o app abre');
+  await shot('dk1-hoje');
 
   /* ============================================================
      ALINHAMENTO
      ============================================================ */
   console.log('');
   console.log('alinhamento do conteúdo:');
-  await ev("popToRoot(); abrirModulo('agua');"); await sleep(700);
+  await ev(`
+    var w = newWorkout(); w.name = 'Push'; w.color = '#FF5A1E';
+    addExerciseToWorkout(w.id, findExercise('ex_supino_reto'), 3);
+    startSession(w.id);
+    S.active.exercises[0].sets.forEach(function (x) { x.peso = 60; x.reps = 10; x.done = true; });
+    finishSession(); saveNow(); irParaAba('evolucao'); 'ok';
+  `); await sleep(700);
   const sec = JSON.parse(await caixa('.sec'));
   const bloco = JSON.parse(await caixa('.bloco'));
-  const barras = JSON.parse(await caixa('.dias-barras'));
-  ck(sec[2] === 1120, 'a faixa de conteúdo para em 1120px (' + sec[2] + ')');
+  const stats = JSON.parse(await caixa('.stats'));
+  ck(sec[2] === 820, 'a faixa de conteúdo para em 820px (' + sec[2] + ')');
   ck(Math.abs(bloco[0] - (sec[0] + 16)) <= 1,
     'o cartão começa no mesmo eixo do título (' + bloco[0] + ' contra ' + (sec[0] + 16) + ')');
   ck(Math.abs(bloco[1] - (sec[1] - 16)) <= 1,
     'e termina no mesmo eixo (' + bloco[1] + ' contra ' + (sec[1] - 16) + ')');
-  ck(barras[0] === sec[0] && barras[1] === sec[1],
-    'o gráfico também acompanha (' + barras.slice(0, 2).join('..') + ')');
-  const nav = JSON.parse(await caixa('.nav') || 'null');
-
-  await ev("popToRoot(); abrirModulo('financeiro');"); await sleep(700);
-  const secF = JSON.parse(await caixa('.sec'));
-  const statsF = JSON.parse(await caixa('.stats'));
-  const blocoF = JSON.parse(await caixa('.bloco'));
-  ck(statsF[0] === secF[0] && statsF[1] === secF[1],
-    'no financeiro, os cartões de número ficam no eixo do título');
-  ck(Math.abs(blocoF[0] - (secF[0] + 16)) <= 1,
-    'e os blocos também (' + blocoF[0] + ')');
-  ck(statsF[1] <= LARGO.w, 'nada passa da borda direita da janela (' + statsF[1] + ' de ' + LARGO.w + ')');
+  ck(stats[0] === sec[0] && stats[1] === sec[1], 'os cartões de número também acompanham');
+  ck(stats[1] <= LARGO.w, 'nada passa da borda direita da janela (' + stats[1] + ' de ' + LARGO.w + ')');
   ck(await ev(`${tela()}.querySelector('.scroll').scrollWidth <= ${tela()}.querySelector('.scroll').clientWidth + 1`),
     'e a tela não rola de lado');
 
   /* o título da barra de topo tem de ficar no eixo do conteúdo */
-  const navF = JSON.parse(await caixa('.nav'));
-  const tituloF = JSON.parse(await caixa('.nav .title'));
-  const meioTitulo = (tituloF[0] + tituloF[1]) / 2;
-  const meioConteudo = (secF[0] + secF[1]) / 2;
+  await ev("telaPlanoSemana();"); await sleep(700);
+  const nav = JSON.parse(await caixa('.nav'));
+  const titulo = JSON.parse(await caixa('.nav .title'));
+  const meioTitulo = (titulo[0] + titulo[1]) / 2;
+  const meioConteudo = (sec[0] + sec[1]) / 2;
   ck(Math.abs(meioTitulo - meioConteudo) <= 2,
     'o título da barra fica no eixo do conteúdo (' + Math.round(meioTitulo) + ' contra ' + Math.round(meioConteudo) + ')');
-  ck(navF[2] === LARGO.w - 232, 'a barra em si ocupa a tela inteira');
-  await shot('dk2-financeiro');
+  ck(nav[2] === LARGO.w - 232, 'a barra em si ocupa a tela inteira');
+
+  /* a barra de descanso mora fora das telas: tem de respeitar a coluna */
+  await ev("REST = { endsAt: Date.now() + 60000, label: 'Supino' }; atualizarBarraDescanso();"); await sleep(300);
+  const desc = JSON.parse(await ev(`(function () {
+    var r = document.querySelector('.rest-bar').getBoundingClientRect();
+    return JSON.stringify([Math.round(r.left), Math.round(r.right)]);
+  })()`));
+  ck(Math.abs(desc[0] - bloco[0]) <= 1 && Math.abs(desc[1] - bloco[1]) <= 1,
+    'a barra de descanso fica no eixo do conteúdo, sem cobrir a coluna (' + desc.join('..') + ')');
+  await shot('dk2-descanso');
+  await ev('REST = null; atualizarBarraDescanso();');
 
   console.log('');
   console.log('item aceso segue a tela aberta:');
   ck(await ev("document.querySelectorAll('.lateral .lat-item.on').length === 1"),
     'continua um só aceso com uma tela empilhada');
-  ck(await ev("document.querySelector('.lateral .lat-item.on').textContent.trim() === 'Financeiro'"),
-    'e é o módulo aberto, não a aba que ficou embaixo dele');
-  /* acha o item pelo nome em vez da posição: a coluna ganha e perde módulo, e
+  ck(await ev("document.querySelector('.lateral .lat-item.on').textContent.trim() === 'Evolução'"),
+    'e é a aba de onde ela foi aberta');
+  /* acha o item pelo nome em vez da posição: a coluna pode ganhar aba, e
      um índice fixo passa a apontar para o vizinho sem ninguém notar */
   await ev(`(function () {
     var itens = document.querySelectorAll('.lateral .lat-item');
     for (var i = 0; i < itens.length; i++) {
-      if (itens[i].textContent.trim() === 'Tarefas') { itens[i].click(); return 'ok'; }
+      if (itens[i].textContent.trim() === 'Treinos') { itens[i].click(); return 'ok'; }
     }
     return 'nao achou';
   })()`); await sleep(700);
-  ck(await ev("currentScreen().name === 'tarefas'"), 'clicar na coluna navega');
-  ck(await ev("document.querySelector('.lateral .lat-item.on').textContent.trim() === 'Tarefas'"),
+  ck(await ev("currentScreen().name === 'treinos'"), 'clicar na coluna navega');
+  ck(await ev("document.querySelector('.lateral .lat-item.on').textContent.trim() === 'Treinos'"),
     'e o aceso acompanha');
 
   /* ============================================================
@@ -202,7 +210,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     'a coluna some abaixo de 900px');
   ck(await ev(`Math.round(${tela()}.getBoundingClientRect().left) === 0`),
     'e as telas voltam a ocupar a tela inteira');
-  await ev("popToRoot();"); await sleep(500);
+  await ev("irParaAba('hoje');"); await sleep(500);
   ck(await ev("getComputedStyle(currentScreen().el.querySelector('.tabbar')).display !== 'none'"),
     'a cápsula volta');
   const secM = JSON.parse(await caixa('.sec'));

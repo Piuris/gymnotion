@@ -12,9 +12,11 @@ const BASE = (process.env.GYM_URL || 'http://127.0.0.1:8099').replace(/\/$/, '')
 const PORT = 9334;
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 /* O CacheStorage do Chrome acrescenta ~100 caracteres ao caminho do perfil.
    Num diretório fundo o Windows estoura o limite de 260 e TODA escrita em
@@ -28,7 +30,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   fs.mkdirSync(OUT, { recursive: true });
 
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PROFILE,
     '--remote-debugging-port=' + PORT,
     '--window-size=390,844', 'about:blank',
@@ -113,18 +115,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(1500);
 
   console.log('percurso a partir de um app vazio:');
-  /* a academia deixou de ser aba e virou tela empilhada, aberta pelo Inicio */
-  check(await ev("!!document.querySelector('.painel')"), 'o app abre no painel do Início');
-  await ev("abrirModulo('academia');"); await sleep(600);
+  check(await ev("TAB === 'hoje'"), 'o app abre direto na aba Hoje');
   check(await ev("!!document.querySelector('.empty')"), 'tela vazia orienta o primeiro passo');
   await shot('f01-vazio');
 
-  /* a academia deixou de ter botao flutuante: a tela vazia traz o proprio
-     botao, e ele abre a mesma folha de treinos */
+  /* a tela vazia traz o proprio botao, que ja cria o treino e abre o editor */
   await ev("document.querySelector('[data-act=criar]').click()");
   await sleep(500);
-  await ev("document.querySelector('[data-act=new]').click()");
-  await sleep(600);
   check(await ev('S.workouts.length === 1'), 'treino criado');
   await shot('f02-editor');
 
@@ -150,7 +147,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   await ev('popScreen()');
   await sleep(700);
-  await ev("var s = document.querySelector('[data-act=start]'); if (s) s.click();");
+  /* o treino novo cai na edição: Pronto, e só então Iniciar */
+  await ev("currentScreen().el.querySelector('[data-act=doneEdit]').click()"); await sleep(500);
+  await ev("currentScreen().el.querySelector('[data-act=start]').click()");
   await sleep(800);
   check(await ev('!!S.active'), 'sessão iniciada');
   await shot('f05-sessao');
@@ -182,7 +181,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(600);
   check(await ev("JSON.parse(localStorage.getItem('gymnotion.v1')).sessions.length === 1"),
     'gravado no localStorage');
-  check(await ev('streak() === 1'), 'sequência de dias = 1');
+  check(await ev('treinosNaSemana(inicioDaSemana(Date.now())) === 1'), 'a semana passa a contar 1 treino');
   check(await ev("S.workouts[0].exercises[0].sets[0].peso === 60"), 'carga usada volta para o molde do treino');
   await shot('f08-home');
 

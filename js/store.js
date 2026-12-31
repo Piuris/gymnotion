@@ -26,14 +26,6 @@ const COLORS = [
   { id: 'magenta', nome: 'Magenta', hex: '#FF2D96' },
 ];
 
-const nomeDaCor = (hex) => {
-  /* vazio é o padrão; o hexadecimal da marca aparece em item antigo, de quando
-     o padrão era guardado dentro do item */
-  if (!hex || hex === corMarca()) return 'Cor do app';
-  const c = COLORS.find((x) => x.hex === hex);
-  return c ? c.nome : 'Cor própria';
-};
-
 const ICONS = {
   halter: '<path d="M4 9h2v6H4zM2 10.5h2v3H2zM18 9h2v6h-2zM20 10.5h2v3h-2zM6.5 11h11v2h-11z"/>',
   kettle: '<path d="M12 2c2.6 0 4.7 2.1 4.7 4.7 0 1-.3 1.9-.8 2.7 2.3 1.4 3.8 3.9 3.8 6.8 0 1.6-.4 3.1-1.1 4.4-.3.5-.8.9-1.4.9H6.8c-.6 0-1.1-.4-1.4-.9-.7-1.3-1.1-2.8-1.1-4.4 0-2.9 1.5-5.4 3.8-6.8-.5-.8-.8-1.7-.8-2.7C7.3 4.1 9.4 2 12 2zm0 2.6a2.1 2.1 0 0 0-2.1 2.1c0 .8.5 1.5 1.2 1.9h1.8c.7-.4 1.2-1.1 1.2-1.9A2.1 2.1 0 0 0 12 4.6z"/>',
@@ -78,22 +70,12 @@ const TEMAS = [
 
 /* ---------- esquema de cor ----------
 
-   São dois eixos, e até agora só existia um. O **tema** diz de que cor é o
-   fundo; o **esquema** diz de que cor é o app em cima dele. Antes cada módulo
-   trazia um hexadecimal escolhido à parte — indigo na agenda, azul na água,
-   amarelo nos estudos, roxo nos jogos — e a soma não era um sistema, era um
-   mostruário: seis cores fortes disputando a mesma tela, nenhuma delas dizendo
-   nada que o rótulo já não dissesse.
+   São dois eixos. O **tema** diz de que cor é o fundo; o **esquema** diz de que
+   cor é o app em cima dele. A exceção é a cor de cada treino, que identifica um
+   treino específico e vem da paleta.
 
-   Agora existe uma cor de marca, e ela vale para tudo. Tons pastel de
-   propósito: sobre um fundo quase preto eles têm contraste de sobra e não
-   berram como um saturado berra.
-
-   Duas exceções declaradas, e só duas:
-   - **a cor de cada treino**, que identifica um treino específico e continua
-     vindo da paleta;
-   - **verde e vermelho do dinheiro**, onde a cor é o dado (entrou, saiu) e não
-     decoração. */
+   Tons pastel de propósito: sobre um fundo quase preto eles têm contraste de
+   sobra e não berram como um saturado berra. */
 const ESQUEMAS = [
   { id: 'rosa', nome: 'Rosa', cor: '#F0B7C5', desc: 'Rosado claro, o padrão' },
   /* os id não mudam quando o tom muda: quem já tinha escolhido continua com a
@@ -118,29 +100,16 @@ const DEFAULT_STATE = {
   workouts: [],
   sessions: [],
   customExercises: [],
-  lancamentos: [],        // financeiro: entradas e saídas, um por movimento
-  jogos: [],              // biblioteca: o que jogar, o que está jogando, o que zerou
   planoDias: {},          // troca avulsa de treino, por dia (AAAA-MM-DD)
-  tarefas: [],            // o que acontece uma vez: tarefas e compromissos
-  metas: [],              // cofrinho: dinheiro separado por objetivo
-  materias: [],           // estudos: tópicos e horas por matéria
-  cadernos: [],           // cadernos e anotações: texto solto, sem meta e sem prazo
-  rotina: [],             // o que se repete: checklist por dia da semana
-  agua: {},               // ml bebidos por dia, em chave AAAA-MM-DD
-  aguaLog: {},            // cada gole do dia, na ordem, para o desfazer
   settings: {
     unit: 'kg', restDefault: 1, bodyweight: 75,
     lastBackup: 0, backupAvisado: 0, tema: 'ardosia',
     temaEscolhido: false, // true quando ele escolheu um na mão; até lá, o padrão manda
-    metaSemanal: 2,       // treinos por semana para a ofensiva sobreviver
+    metaSemanal: 2,       // treinos por semana
     planoSemanal: [],     // molde da rotina: um treino (ou folga) por dia da semana
-    orcamento: 0,         // teto de gasto no mês; 0 = sem teto
-    metaAgua: 0,
-    nome: '',              // usado na saudação do Início; vazio some sem estorvar
-    cronoModo: '',         // 'semana' | 'dia'; vazio deixa a largura da tela decidir
-    nuvemAuto: true,       // sobe e baixa sozinho quando há conta configurada
-    esquema: 'rosa',       // a cor do app; o tema cuida só do fundo
-    lateralAberta: true,   // coluna larga com nome, ou trilho só de ícones          // ml por dia; 0 = calcula a partir do peso
+    nuvemAuto: true,      // sobe e baixa sozinho quando há conta configurada
+    esquema: 'rosa',      // a cor do app; o tema cuida só do fundo
+    lateralAberta: true,  // coluna larga com nome, ou trilho só de ícones
   },
   active: null,
 };
@@ -208,39 +177,18 @@ function migrarParaV2(estado) {
   return estado;
 }
 
-/* Campos que passaram a existir depois: um estado antigo não os tem. */
-/* ---------- migração v2 -> v3 ----------
-   O app deixou de ser só academia. Os módulos novos entram vazios: nada do que
-   já estava salvo muda de forma, só ganha companhia. */
-
-const LISTAS_V3 = ['tarefas', 'metas', 'materias', 'jogos', 'lancamentos', 'cadernos', 'rotina'];
-
-/* Os gastos viraram lançamentos com tipo: o que existia era tudo saída. */
-function migrarGastos(estado) {
-  if (!Array.isArray(estado.gastos) || !estado.gastos.length) { delete estado.gastos; return estado; }
-  if (!Array.isArray(estado.lancamentos)) estado.lancamentos = [];
-  estado.gastos.forEach((g) => {
-    estado.lancamentos.push(Object.assign({}, g, { tipo: 'saida', id: g.id || uid('l_') }));
-  });
-  delete estado.gastos;
-  return estado;
-}
-
+/* A v3 foi a época em que o app tinha outros módulos (tarefas, água, finanças,
+   jogos...). As telas saíram, mas o que foi salvo nelas não: qualquer campo que
+   este arquivo não conhece atravessa o carregamento, a gravação, o backup e a
+   nuvem sem ser tocado. Quem um dia quiser de volta acha tudo no .json. */
 function migrarParaV3(estado) {
-  if ((estado.version || 1) >= 3) return estado;
-  LISTAS_V3.forEach((k) => { if (!Array.isArray(estado[k])) estado[k] = []; });
-  estado.version = 3;
+  if ((estado.version || 1) < 3) estado.version = 3;
   return estado;
 }
 
+/* Campos que passaram a existir depois: um estado antigo não os tem. */
 function completarCampos(estado) {
-  LISTAS_V3.forEach((k) => { if (!Array.isArray(estado[k])) estado[k] = []; });
-  /* Aqui e nao dentro de migrarParaV3: um backup que ja esteja na v3 pode ter
-     gastos antigos, e a migracao de versao sai cedo nesse caso. */
-  migrarGastos(estado);
   delete estado.descansos;   // o descanso passou a ser automático
-  if (!estado.agua || typeof estado.agua !== 'object') estado.agua = {};
-  if (!estado.aguaLog || typeof estado.aguaLog !== 'object') estado.aguaLog = {};
   if (!estado.planoDias || typeof estado.planoDias !== 'object') estado.planoDias = {};
   /* Quem nunca escolheu tema na mão acompanha o padrão quando ele muda —
      senão o desenho novo só apareceria para instalações novas. */
@@ -341,9 +289,9 @@ function getWorkout(id) { return S.workouts.find((w) => w.id === id); }
    a rotina inteira mude junto. A troca vence o molde; sem nenhum dos dois, o
    dia cai no rodízio automático.
 
-   O plano diz o que treinar, não o que conta como descanso: a ofensiva
-   continua presa à meta semanal, senão bastaria planejar sete folgas para
-   nunca perdê-la. */
+   O plano diz o que treinar, não o que conta como descanso: isso continua
+   preso à meta semanal, senão bastaria planejar sete folgas para nunca
+   ficar devendo. */
 
 const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const DIAS_CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -604,322 +552,31 @@ function sessionsOn(ts) {
   return S.sessions.filter((s) => dayKey(s.date) === k);
 }
 
-/* ---------- ofensiva e dias de descanso ---------- */
+/* ---------- meta da semana e dias de descanso ---------- */
 
 const metaSemanal = () => Math.max(1, S.settings.metaSemanal || 2);
 
-/* Contagem de dias distintos com treino numa semana. O cache evita recontar a
-   mesma semana a cada dia percorrido pela ofensiva. */
-function treinosNaSemana(inicio, cache) {
-  if (cache && cache.has(inicio)) return cache.get(inicio);
+/* Dias distintos com treino numa semana. */
+function treinosNaSemana(inicio) {
   const fim = inicio + 7 * 86400000;
   const dias = new Set();
   S.sessions.forEach((s) => {
     if (s.date >= inicio && s.date < fim) dias.add(dayKey(s.date));
   });
-  if (cache) cache.set(inicio, dias.size);
   return dias.size;
 }
 
-/* Dia sem treino é descanso automaticamente — não há nada a marcar. Ele
-   sustenta a corrente enquanto a semana dele tiver batido a meta de treinos;
-   é a meta semanal que segura a ofensiva, não o dia isolado. A semana em curso
-   é poupada, porque ela ainda pode bater. */
-function descansoCobre(ts, cache) {
+/* Dia sem treino é descanso automaticamente — não há nada a marcar — desde que
+   a semana dele tenha batido a meta. A semana em curso é poupada, porque ela
+   ainda pode bater. */
+function descansoCobre(ts) {
   const ini = inicioDaSemana(ts);
   if (ini === inicioDaSemana(Date.now())) return true;
-  return treinosNaSemana(ini, cache) >= metaSemanal();
+  return treinosNaSemana(ini) >= metaSemanal();
 }
 
-/* Descanso "de verdade" para a interface: dia sem treino que segura a corrente. */
 function ehDescanso(ts) {
   return sessionsOn(ts).length === 0 && descansoCobre(ts);
-}
-
-/* O que interrompe a corrente: um dia sem treino numa semana fechada que não
-   bateu a meta. */
-function diaMantemOfensiva(ts, cache) {
-  return sessionsOn(ts).length > 0 || descansoCobre(ts, cache);
-}
-
-/* A ofensiva conta DIAS TREINADOS. Os dias de descanso costuram a corrente sem
-   entrar na conta, então o número segue significando "quantas vezes eu treinei
-   em sequência". */
-function streak() {
-  if (!S.sessions.length) return 0;
-  const cache = new Map();
-  let n = 0;
-  const d = new Date();
-  /* hoje ainda pode ser preenchido: não conta contra, nem soma */
-  if (!diaMantemOfensiva(d.getTime(), cache)) d.setDate(d.getDate() - 1);
-  while (diaMantemOfensiva(d.getTime(), cache)) {
-    if (sessionsOn(d.getTime()).length) n += 1;
-    d.setDate(d.getDate() - 1);
-  }
-  return n;
-}
-
-/* Quantos treinos ainda faltam nesta semana para a ofensiva sobreviver à
-   virada. Zero quando a meta já foi batida. */
-function faltamNaSemana(ts) {
-  return Math.max(0, metaSemanal() - treinosNaSemana(inicioDaSemana(ts)));
-}
-
-/* ---------- água ---------- */
-
-/* Sem meta definida, usa 35 ml por kg — a referência mais comum — arredondado
-   para a centena mais próxima. */
-function metaAgua() {
-  if (S.settings.metaAgua > 0) return S.settings.metaAgua;
-  return Math.round((S.settings.bodyweight || 75) * 35 / 100) * 100;
-}
-
-const aguaDoDia = (ts) => S.agua[dayKey(ts == null ? Date.now() : ts)] || 0;
-
-function beberAgua(ml, ts) {
-  const k = dayKey(ts == null ? Date.now() : ts);
-  S.agua[k] = Math.max(0, (S.agua[k] || 0) + ml);
-  if (!S.agua[k]) delete S.agua[k];
-  if (ml > 0) (S.aguaLog[k] = S.aguaLog[k] || []).push(ml);
-  saveNow();
-  return S.agua[k] || 0;
-}
-
-/* Quanto entrou por último no dia. O desfazer tira exatamente esse valor:
-   descontar um número fixo erraria sempre que o copo anterior foi outro. */
-function aguaUltimo(ts) {
-  const l = S.aguaLog[dayKey(ts == null ? Date.now() : ts)];
-  return (l && l.length) ? l[l.length - 1] : 0;
-}
-
-function desfazerAgua(padrao, ts) {
-  const k = dayKey(ts == null ? Date.now() : ts);
-  const l = S.aguaLog[k];
-  const ml = (l && l.length) ? l.pop() : (padrao || 0);
-  if (l && !l.length) delete S.aguaLog[k];
-  beberAgua(-ml, ts);
-  return ml;
-}
-
-/* =========================================================
-   FINANCEIRO
-
-   Um lançamento por movimento, de entrada ou de saída. A data é chave de dia
-   ('AAAA-MM-DD'), a mesma escolha das tarefas e pelo mesmo motivo — e de
-   quebra agrupar por mês vira um `slice(0, 7)`.
-
-   As categorias são listas fechadas com cor própria, uma para cada lado: a
-   divisão do mês se lê de relance e segue a regra da casa, cor identifica a
-   coisa. Categoria desconhecida cai em "Outros" em vez de sumir do resumo.
-   ========================================================= */
-
-/* entrada e saída continuam sendo verde e vermelho: aqui a cor é o dado */
-const COR_ENTRADA = '#25E36B';
-const COR_SAIDA = '#FF3B30';
-
-const CATEGORIAS_SAIDA = [
-  { id: 'mercado', nome: 'Mercado', cor: '#25E36B' },
-  { id: 'comida', nome: 'Comida fora', cor: '#FF8A00' },
-  { id: 'transporte', nome: 'Transporte', cor: '#0A84FF' },
-  { id: 'contas', nome: 'Contas', cor: '#3F4FE0' },
-  { id: 'saude', nome: 'Saúde', cor: '#00D2C4' },
-  { id: 'academia', nome: 'Academia', cor: '#FF3B30' },
-  { id: 'lazer', nome: 'Lazer', cor: '#A020F0' },
-  { id: 'assinatura', nome: 'Assinaturas', cor: '#F05BE0' },
-  { id: 'casa', nome: 'Casa', cor: '#FFD60A' },
-  { id: 'outros', nome: 'Outros', cor: '#8E9AAF' },
-];
-
-const CATEGORIAS_ENTRADA = [
-  { id: 'salario', nome: 'Salário', cor: '#25E36B' },
-  { id: 'freela', nome: 'Freela', cor: '#00D2C4' },
-  { id: 'venda', nome: 'Venda', cor: '#A8ED2E' },
-  { id: 'presente', nome: 'Presente', cor: '#F05BE0' },
-  { id: 'outros', nome: 'Outros', cor: '#8E9AAF' },
-];
-
-const categoriasDe = (tipo) => (tipo === 'entrada' ? CATEGORIAS_ENTRADA : CATEGORIAS_SAIDA);
-
-function infoCategoria(id, tipo) {
-  const lista = categoriasDe(tipo);
-  return lista.find((c) => c.id === id) || lista[lista.length - 1];
-}
-
-const mesKey = (ts) => dayKey(ts == null ? Date.now() : ts).slice(0, 7);
-
-function novoLancamento(dados) {
-  const d = dados || {};
-  const valor = Math.round((Number(d.valor) || 0) * 100) / 100;
-  if (valor <= 0) return null;   // lançamento de zero não é lançamento
-  const tipo = d.tipo === 'entrada' ? 'entrada' : 'saida';
-  const l = {
-    id: uid('l_'),
-    tipo,
-    valor,
-    categoria: infoCategoria(d.categoria, tipo).id,
-    descricao: d.descricao || '',
-    data: d.data || dayKey(Date.now()),
-    criado: Date.now(),
-  };
-  S.lancamentos.unshift(l);
-  save();
-  return l;
-}
-
-const getLancamento = (id) => S.lancamentos.find((l) => l.id === id);
-
-function removerLancamento(id) {
-  S.lancamentos = S.lancamentos.filter((l) => l.id !== id);
-  saveNow();
-}
-
-/* Do dia mais novo para o mais velho; no mesmo dia, o lançado por último em
-   cima — é a ordem em que se confere o que acabou de acontecer. */
-function lancamentosDoMes(ts, tipo) {
-  return S.lancamentos
-    .filter((l) => l.data.slice(0, 7) === mesKey(ts) && (!tipo || l.tipo === tipo))
-    .slice()
-    .sort((a, b) => (a.data === b.data ? b.criado - a.criado : (a.data < b.data ? 1 : -1)));
-}
-
-const somaLancamentos = (lista) => (lista || []).reduce((a, l) => a + l.valor, 0);
-
-const entradasDoMes = (ts) => somaLancamentos(lancamentosDoMes(ts, 'entrada'));
-const saidasDoMes = (ts) => somaLancamentos(lancamentosDoMes(ts, 'saida'));
-const saldoDoMes = (ts) => entradasDoMes(ts) - saidasDoMes(ts);
-
-/* Divisão das SAÍDAS do mês por categoria, da maior para a menor. Entrada não
-   entra aqui: misturar salário com mercado não responde "para onde foi". */
-function saidaPorCategoria(ts) {
-  const lista = lancamentosDoMes(ts, 'saida');
-  const total = somaLancamentos(lista);
-  const soma = {};
-  lista.forEach((l) => { soma[l.categoria] = (soma[l.categoria] || 0) + l.valor; });
-  return Object.keys(soma)
-    .map((id) => ({
-      cat: infoCategoria(id, 'saida'),
-      total: soma[id],
-      fatia: total ? soma[id] / total : 0,
-    }))
-    .sort((a, b) => b.total - a.total);
-}
-
-const orcamento = () => Math.max(0, S.settings.orcamento || 0);
-
-const sobraDoMes = (ts) => (orcamento() ? Math.max(0, orcamento() - saidasDoMes(ts)) : 0);
-
-const diasNoMes = (ts) => {
-  const d = new Date(ts == null ? Date.now() : ts);
-  return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-};
-
-/* No mês corrente a média divide pelos dias já vividos, não pelo mês inteiro:
-   no dia 3, dividir por 30 diria que ele gasta dez vezes menos do que gasta.
-   Em mês fechado, o divisor é o mês todo. */
-function mediaDiaria(ts) {
-  const quando = ts == null ? Date.now() : ts;
-  const total = saidasDoMes(quando);
-  if (!total) return 0;
-  const ehCorrente = mesKey(quando) === mesKey(Date.now());
-  const dias = ehCorrente ? new Date().getDate() : diasNoMes(quando);
-  return total / Math.max(1, dias);
-}
-
-/* Onde o mês termina se o ritmo continuar. Só faz sentido no mês corrente. */
-function projecaoDoMes(ts) {
-  const quando = ts == null ? Date.now() : ts;
-  if (mesKey(quando) !== mesKey(Date.now())) return saidasDoMes(quando);
-  return mediaDiaria(quando) * diasNoMes(quando);
-}
-
-/* Saída por dia num mês, para o gráfico de barras. */
-function saidaPorDia(ts) {
-  const quando = ts == null ? Date.now() : ts;
-  const d = new Date(quando);
-  const dias = [];
-  for (let i = 1; i <= diasNoMes(quando); i++) {
-    const dia = new Date(d.getFullYear(), d.getMonth(), i);
-    const k = dayKey(dia.getTime());
-    dias.push({
-      ts: dia.getTime(),
-      total: S.lancamentos.reduce((a, l) => a + (l.tipo === 'saida' && l.data === k ? l.valor : 0), 0),
-    });
-  }
-  return dias;
-}
-
-/* =========================================================
-   JOGOS
-
-   Uma biblioteca é feita de capas, não de linhas de texto: o jogo se reconhece
-   pela arte antes do nome. Por isso a capa é o item, e o estado é um selo por
-   cima dela.
-   ========================================================= */
-
-
-/* A ordem aqui é a ordem em que a estante é lida: o que está rolando primeiro,
-   o que ainda espera depois, o que acabou por último. */
-const ESTADOS_JOGO = [
-  { id: 'jogando', nome: 'Jogando', curto: 'Jogando' },
-  { id: 'fila', nome: 'Quero jogar', curto: 'Na fila' },
-  { id: 'zerado', nome: 'Concluído', curto: 'Zerado' },
-];
-
-const infoEstado = (id) => ESTADOS_JOGO.find((e) => e.id === id) || ESTADOS_JOGO[1];
-
-function novoJogo(dados) {
-  const j = Object.assign({
-    id: uid('j_'),
-    nome: 'Novo jogo',
-    capa: '',            // data URL comprimido, ou endereço de uma imagem
-    estado: 'fila',
-    plataforma: '',
-    nota: '',
-    criado: Date.now(),
-    comecado: 0,
-    zeradoEm: 0,
-  }, dados || {});
-  S.jogos.unshift(j);
-  save();
-  return j;
-}
-
-const getJogo = (id) => S.jogos.find((j) => j.id === id);
-
-/* Quem está jogando vem na frente; dentro de cada estado, o mexido por último
-   primeiro — a estante acompanha o que está em uso, não a ordem de cadastro. */
-function jogosPorEstado(estado) {
-  const ordem = ESTADOS_JOGO.map((e) => e.id);
-  return S.jogos
-    .filter((j) => !estado || j.estado === estado)
-    .slice()
-    .sort((a, b) => {
-      const d = ordem.indexOf(a.estado) - ordem.indexOf(b.estado);
-      if (d) return d;
-      return (b.zeradoEm || b.comecado || b.criado) - (a.zeradoEm || a.comecado || a.criado);
-    });
-}
-
-const contaJogos = (estado) => S.jogos.filter((j) => j.estado === estado).length;
-
-/* Trocar de estado carimba a data: começar guarda quando começou, zerar guarda
-   quando zerou, e voltar para a fila limpa as duas — senão um jogo recomeçado
-   continuaria dizendo que foi concluído. */
-function definirEstadoJogo(id, estado) {
-  const j = getJogo(id);
-  if (!j || !ESTADOS_JOGO.some((e) => e.id === estado)) return null;
-  j.estado = estado;
-  if (estado === 'jogando' && !j.comecado) j.comecado = Date.now();
-  if (estado === 'zerado') j.zeradoEm = Date.now();
-  if (estado === 'fila') { j.comecado = 0; j.zeradoEm = 0; }
-  if (estado !== 'zerado') j.zeradoEm = 0;
-  saveNow();
-  return j;
-}
-
-function removerJogo(id) {
-  S.jogos = S.jogos.filter((j) => j.id !== id);
-  saveNow();
 }
 
 /* histórico de um exercício: [{date, volume, best1rm, topSet}] mais antigo -> mais novo */
@@ -941,11 +598,6 @@ function exerciseHistory(exId) {
     });
   }
   return out;
-}
-
-function lastPerformance(exId) {
-  const h = exerciseHistory(exId);
-  return h.length ? h[h.length - 1] : null;
 }
 
 /* Última execução de um exercício, série a série (só as válidas), para
@@ -1028,6 +680,40 @@ function tendenciaCarga(exId, dias) {
   return { antes, agora, delta: agora - antes, dias };
 }
 
+/* Dias treinados em cada uma das últimas `n` semanas, da mais antiga para a
+   corrente. */
+function treinosPorSemana(n) {
+  const out = [];
+  const d = new Date(inicioDaSemana());
+  d.setDate(d.getDate() - 7 * (n - 1));
+  for (let i = 0; i < n; i++) {
+    const ini = d.getTime();
+    out.push({ ini, dias: treinosNaSemana(ini) });
+    d.setDate(d.getDate() + 7);   // por data, não por ms: sobrevive ao horário de verão
+  }
+  return out;
+}
+
+/* Todo exercício já registrado, com a melhor carga válida e a última vez que
+   foi feito, do mais recente para o mais antigo. */
+function exerciciosFeitos() {
+  const mapa = new Map();
+  S.sessions.forEach((s) => s.exercises.forEach((e) => {
+    const validas = e.sets.filter(ehValida);
+    if (!validas.length) return;
+    let x = mapa.get(e.exId);
+    if (!x) {
+      x = { exId: e.exId, nome: e.nome, grupo: e.grupo, equip: e.equip, date: s.date, color: s.color, peso: 0, reps: 0 };
+      mapa.set(e.exId, x);
+    }
+    validas.forEach((st) => {
+      const p = Number(st.peso) || 0, r = Number(st.reps) || 0;
+      if (p > x.peso || (p === x.peso && r > x.reps)) { x.peso = p; x.reps = r; }
+    });
+  }));
+  return Array.from(mapa.values());
+}
+
 /* Compara um registro com o anterior do mesmo treino. */
 function compararComAnterior(sess) {
   const i = S.sessions.findIndex((x) => x.id === sess.id);
@@ -1078,586 +764,6 @@ function marcarBackupFeito() {
   saveNow();
 }
 
-
-/* =========================================================
-   CORES DOS MÓDULOS
-
-   A regra da cor continua a mesma: cor identifica a coisa, não decora a tela.
-   A academia herda a cor do treino; os outros módulos levam a cor do app
-   própria. Em metas e matérias a cor é por item, como nos treinos, porque são
-   várias coisas disputando a mesma tela.
-   ========================================================= */
-
-
-/* Item novo nasce **sem** cor, e cor vazia quer dizer "segue o app". Guardar a
-   cor de marca dentro do item congelaria o padrão no dia em que ele nasceu:
-   trocar o esquema depois deixaria metade da tela na cor antiga, e o que era o
-   padrão passaria a parecer uma escolha. Quem quiser diferenciar continua tendo
-   o seletor no editor — e aí sim a cor vira dado do item.
-
-   Antes o item nascia na primeira cor livre da paleta, o que dava variedade de
-   graça mas também dava uma tela de metas em cinco cores que não diziam nada. */
-const corLivre = () => '';
-
-/* A cor com que um item deve ser desenhado: a dele, se escolheu uma. */
-const corDe = (item) => (item && item.cor) || corMarca();
-
-/* =========================================================
-   ROTINA
-
-   Tarefa é o que acontece uma vez e some da lista; rotina é o que volta. São
-   coisas diferentes o bastante para não caberem na mesma lista: uma tarefa
-   marcada como feita desce e fica, um item de rotina marcado hoje precisa
-   estar em branco amanhã.
-
-   Cada item vale nos dias da semana que você escolher, e `dias` vazio quer
-   dizer todo dia — é o caso mais comum e não deveria custar sete toques para
-   dizer.
-
-   O que foi cumprido é guardado como lista de dias ('AAAA-MM-DD'), e não como
-   um "feito: true" que alguém precisaria zerar à meia-noite: com a data, hoje
-   se responde comparando texto, e a semana passada continua lá para contar.
-   ========================================================= */
-
-const DIAS_ROTINA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const MEMORIA_ROTINA = 120;   // dias guardados por item; o resto é poeira
-
-function novoItemRotina(titulo, dias, cor, hora, fim) {
-  const i = {
-    id: uid('r_'),
-    titulo: String(titulo || 'Novo item').trim(),
-    dias: Array.isArray(dias) ? dias.slice().sort() : [],   // vazio = todo dia
-    hora: hora || '',   // 'HH:MM'; vazio = sem hora marcada, some da grade
-    fim: fim || '',
-    horarios: {},       // 'AAAA-MM-DD' → { hora, fim }: o horário só daquele dia
-    cor: cor || '',
-    criado: Date.now(),
-    feitos: [],
-  };
-  S.rotina.push(i);
-  save();
-  return i;
-}
-
-/* ---------- horário por dia ----------
-
-   "Estudar" é uma coisa só, mas hoje cabe às 14 e amanhã às 19. Um item por
-   horário multiplicaria a rotina por sete e ainda erraria: a hora muda com a
-   semana, não com o dia da semana. Então o item tem um horário de sempre e,
-   por cima dele, o horário de cada data em que foi mexido — arrastando na
-   grade ou escrevendo à mão. Os outros dias não sabem que isso aconteceu. */
-
-const horarioNoDia = (i, ts) => {
-  const k = dayKey(ts == null ? Date.now() : ts);
-  const proprio = i.horarios && i.horarios[k];
-  return proprio ? { hora: proprio.hora || '', fim: proprio.fim || '' } : { hora: i.hora || '', fim: i.fim || '' };
-};
-
-/* Igual ao de sempre é o mesmo que não ter nada anotado — e apagar em vez de
-   guardar um "igual" evita que mudar o de sempre depois deixe este dia preso
-   no valor velho. Datas mais velhas que a memória vão junto com a poeira. */
-function definirHorarioNoDia(id, ts, hora, fim) {
-  const i = getItemRotina(id);
-  if (!i) return null;
-  const k = dayKey(ts == null ? Date.now() : ts);
-  if (!i.horarios) i.horarios = {};
-  const h1 = hora || '';
-  const f1 = h1 ? (fim || '') : '';
-  if (h1 === (i.hora || '') && f1 === (i.fim || '')) delete i.horarios[k];
-  else i.horarios[k] = { hora: h1, fim: f1 };
-
-  const limite = dayKey(Date.now() - MEMORIA_ROTINA * 86400000);
-  Object.keys(i.horarios).forEach((d) => { if (d < limite) delete i.horarios[d]; });
-  saveNow();
-  return i;
-}
-
-const temHorarioProprio = (i, ts) => !!(i.horarios && i.horarios[dayKey(ts == null ? Date.now() : ts)]);
-
-const getItemRotina = (id) => S.rotina.find((i) => i.id === id);
-
-function removerItemRotina(id) {
-  S.rotina = S.rotina.filter((i) => i.id !== id);
-  saveNow();
-}
-
-/* Vale neste dia? Sem dias escolhidos, vale em todos. */
-const valeNoDia = (i, ts) => !i.dias.length
-  || i.dias.indexOf(new Date(ts == null ? Date.now() : ts).getDay()) >= 0;
-
-const feitoNoDia = (i, ts) => i.feitos.indexOf(dayKey(ts == null ? Date.now() : ts)) >= 0;
-
-/* Com hora primeiro, na ordem do relógio; sem hora depois, na ordem em que
-   foram criados. A mesma regra da lista de tarefas — quem lê as duas telas não
-   deveria precisar aprender duas ordens. */
-const rotinaDoDia = (ts) => S.rotina.filter((i) => valeNoDia(i, ts)).sort((a, b) => {
-  const ha = horarioNoDia(a, ts).hora;
-  const hb = horarioNoDia(b, ts).hora;
-  if (!!ha !== !!hb) return ha ? -1 : 1;
-  if (ha && hb && ha !== hb) return ha < hb ? -1 : 1;
-  return a.criado - b.criado;
-});
-
-const rotinaFeitos = (ts) => rotinaDoDia(ts).filter((i) => feitoNoDia(i, ts)).length;
-
-function alternarItemRotina(id, ts) {
-  const i = getItemRotina(id);
-  if (!i) return;
-  const k = dayKey(ts == null ? Date.now() : ts);
-  if (feitoNoDia(i, ts)) i.feitos = i.feitos.filter((d) => d !== k);
-  else {
-    i.feitos.push(k);
-    i.feitos.sort();
-    if (i.feitos.length > MEMORIA_ROTINA) i.feitos = i.feitos.slice(-MEMORIA_ROTINA);
-  }
-  saveNow();
-}
-
-/* Quantos dos dias em que o item valia nesta semana ele foi cumprido. É o único
-   número que a rotina mostra: não é meta, é espelho. */
-function rotinaNaSemana(i, ini) {
-  const comeco = ini == null ? inicioDaSemana() : ini;
-  let valia = 0;
-  let feitos = 0;
-  for (let d = 0; d < 7; d++) {
-    const ts = comeco + d * 86400000;
-    if (ts > Date.now()) break;
-    if (!valeNoDia(i, ts)) continue;
-    valia += 1;
-    if (feitoNoDia(i, ts)) feitos += 1;
-  }
-  return { valia, feitos };
-}
-
-/* =========================================================
-   CADERNOS E ANOTAÇÕES
-
-   Estudos mede tempo e conta tópicos vencidos; caderno não mede nada. É onde
-   texto que não é tarefa nem meta vai morar — a explicação que você não quer
-   procurar de novo, o resumo de uma aula, o passo a passo de um comando.
-
-   Por isso a anotação não tem prazo, não tem estado e não entra em contagem
-   nenhuma: ela tem título, texto e a data em que foi mexida pela última vez,
-   que é o que serve para achá-la depois.
-   ========================================================= */
-
-function novoCaderno(nome, cor) {
-  const c = {
-    id: uid('cd_'),
-    nome: String(nome || 'Novo caderno').trim(),
-    cor: cor || '',
-    criado: Date.now(),
-    notas: [],
-  };
-  S.cadernos.unshift(c);
-  save();
-  return c;
-}
-
-const getCaderno = (id) => S.cadernos.find((c) => c.id === id);
-
-function removerCaderno(id) {
-  S.cadernos = S.cadernos.filter((c) => c.id !== id);
-  saveNow();
-}
-
-function novaNota(cadernoId, titulo, texto) {
-  const c = getCaderno(cadernoId);
-  if (!c) return null;
-  const n = {
-    id: uid('n_'),
-    titulo: String(titulo || 'Sem título').trim(),
-    texto: String(texto || ''),
-    criada: Date.now(),
-    editada: Date.now(),
-  };
-  c.notas.unshift(n);
-  save();
-  return n;
-}
-
-function salvarNota(cadernoId, notaId, dados) {
-  const c = getCaderno(cadernoId);
-  const n = c && c.notas.find((x) => x.id === notaId);
-  if (!n) return null;
-  Object.assign(n, dados, { editada: Date.now() });
-  /* a mais recente sobe: uma lista de anotações é ordenada por quando você
-     mexeu nela, não por quando ela nasceu */
-  c.notas = [n].concat(c.notas.filter((x) => x.id !== notaId));
-  saveNow();
-  return n;
-}
-
-function removerNota(cadernoId, notaId) {
-  const c = getCaderno(cadernoId);
-  if (!c) return;
-  c.notas = c.notas.filter((n) => n.id !== notaId);
-  saveNow();
-}
-
-const contaNotas = () => S.cadernos.reduce((a, c) => a + c.notas.length, 0);
-
-/* Cadernos mexidos por último primeiro — é assim que se acha o que se estava
-   escrevendo ontem. */
-function cadernosRecentes(n) {
-  const quando = (c) => c.notas.reduce((a, x) => Math.max(a, x.editada || 0), c.criado || 0);
-  return S.cadernos.slice().sort((a, b) => quando(b) - quando(a)).slice(0, n || S.cadernos.length);
-}
-
-/* =========================================================
-   CRONOGRAMA
-
-   A data de uma tarefa é guardada como chave de dia ('AAAA-MM-DD'), não como
-   instante: "dia 3" precisa continuar sendo dia 3 depois de exportar, importar
-   e abrir noutro fuso. De quebra, comparar e ordenar viram comparação de texto.
-   ========================================================= */
-
-const tsDaData = (k) => new Date(k + 'T00:00:00').getTime();
-
-function novaTarefa(dados) {
-  const t = Object.assign({
-    id: uid('t_'),
-    titulo: 'Nova tarefa',
-    nota: '',
-    data: dayKey(Date.now()),   // null = sem dia marcado
-    cor: '',                    // vazio = segue a cor do app
-    hora: '',                   // 'HH:MM' quando tem hora marcada
-    fim: '',                    // 'HH:MM' de término; vazio vale uma hora na grade
-    tipo: 'tarefa',             // 'tarefa' | 'compromisso'
-    feito: false,
-    feitoEm: 0,
-    criada: Date.now(),
-  }, dados || {});
-  S.tarefas.unshift(t);
-  save();
-  return t;
-}
-
-const getTarefa = (id) => S.tarefas.find((t) => t.id === id);
-
-/* ---------- a semana desenhada como grade ----------
-
-   Isto já tinha saído do app uma vez, e voltou por um bom motivo: a grade
-   mostrando só tarefas avulsas era um calendário quase sempre vazio. Com a
-   rotina em horários fixos, ela passa a mostrar a semana de verdade — é a
-   diferença entre "o que marquei" e "como meus dias são".
-
-   Por isso a grade não desenha tarefa: desenha **compromisso**, que é o que
-   rotina e tarefa viram quando têm hora. As duas fontes chegam com o mesmo
-   formato e o desenho não precisa saber de onde vieram. */
-
-const BLOCO_PADRAO_MIN = 60;
-
-/* 'HH:MM' em minutos desde a meia-noite, ou null quando não há hora. */
-function minutosDaHora(hhmm) {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ''));
-  if (!m) return null;
-  const min = Number(m[1]) * 60 + Number(m[2]);
-  return min >= 0 && min <= 1440 ? min : null;
-}
-
-const horaDeMinutos = (min) => pad2(Math.floor(min / 60) % 24) + ':' + pad2(Math.round(min) % 60);
-
-/* Começo e fim em minutos. Sem fim marcado o bloco vale uma hora: é o palpite
-   que menos erra, e a grade não pode ter bloco de altura zero. */
-function faixaDeHora(hora, fim) {
-  const ini = minutosDaHora(hora);
-  if (ini == null) return null;
-  let f = minutosDaHora(fim);
-  if (f == null || f <= ini) f = ini + BLOCO_PADRAO_MIN;
-  return { ini, fim: Math.min(1440, f) };
-}
-
-/* Segunda-feira da semana de `ts`. A academia conta a semana do domingo, porque
-   é assim que a meta semanal fecha; a grade abre na segunda, como o calendário
-   de parede que ela imita. */
-function inicioSemanaSeg(ts) {
-  const d = new Date(ts == null ? Date.now() : ts);
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d.getTime();
-}
-
-const DIAS_SEMANA_SEG = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
-
-/* Tudo o que ocupa um dia, de qualquer fonte, no formato que a grade desenha.
-   `ref` é o objeto original, para o toque saber o que abrir. */
-function agendaDoDia(ts) {
-  const quando = ts == null ? Date.now() : ts;
-  const itens = [];
-
-  rotinaDoDia(quando).forEach((i) => {
-    const hd = horarioNoDia(i, quando);
-    itens.push({
-      fonte: 'rotina', ref: i, titulo: i.titulo,
-      hora: hd.hora, fim: hd.fim, cor: corDe(i), feito: feitoNoDia(i, quando),
-    });
-  });
-
-  tarefasDoDia(quando).forEach((t) => itens.push({
-    fonte: 'tarefa', ref: t, titulo: t.titulo,
-    hora: t.hora, fim: t.fim, cor: corDe(t), feito: !!t.feito,
-  }));
-
-  const comHora = [];
-  const semHora = [];
-  itens.forEach((x) => (minutosDaHora(x.hora) == null ? semHora : comHora).push(x));
-  comHora.sort((a, b) => minutosDaHora(a.hora) - minutosDaHora(b.hora));
-  return { comHora, semHora };
-}
-
-/* Faixa de horas que a grade precisa mostrar. Sem nada marcado ela vai das 6 às
-   23 — a noite inteira, porque é onde cai boa parte da rotina de quem trabalha
-   de dia, e uma grade que para às 21 esconde justamente essas horas. A
-   madrugada continua de fora até alguém marcar algo nela. */
-function faixaDeHoras(itens) {
-  let min = 7 * 60;
-  let max = 23 * 60;
-  (itens || []).forEach((x) => {
-    const f = faixaDeHora(x.hora, x.fim);
-    if (!f) return;
-    min = Math.min(min, f.ini);
-    max = Math.max(max, f.fim);
-  });
-  return {
-    ini: Math.max(0, Math.floor(min / 60) - 1),
-    fim: Math.min(24, Math.ceil(max / 60) + 1),
-  };
-}
-
-
-/* Quem tem hora vem primeiro, na ordem do relógio; depois o que é só tarefa;
-   o que já foi feito desce para o fim em vez de sumir. */
-function ordemTarefa(a, b) {
-  if (a.feito !== b.feito) return a.feito ? 1 : -1;
-  if (!!a.hora !== !!b.hora) return a.hora ? -1 : 1;
-  if (a.hora && b.hora && a.hora !== b.hora) return a.hora < b.hora ? -1 : 1;
-  return a.criada - b.criada;
-}
-
-/* Ordem de uma lista que atravessa dias: primeiro a data, depois a regra de
-   dentro do dia. `ordemTarefa` sozinha só sabe comparar duas tarefas do mesmo
-   dia — usada numa lista de vários dias, ela embaralhava quinta com quarta. */
-function ordemNoTempo(a, b) {
-  if (a.data !== b.data) return (a.data || '') < (b.data || '') ? -1 : 1;
-  return ordemTarefa(a, b);
-}
-
-const tarefasDoDia = (ts) => S.tarefas
-  .filter((t) => t.data === dayKey(ts == null ? Date.now() : ts))
-  .sort(ordemTarefa);
-
-const tarefasSemData = () => S.tarefas.filter((t) => !t.data).sort(ordemTarefa);
-
-const pendentesDoDia = (ts) => tarefasDoDia(ts).filter((t) => !t.feito).length;
-
-/* Aberta num dia que já passou. Fica visível em vez de sumir silenciosamente
-   no passado, que é onde tarefa esquecida costuma morrer. */
-function tarefasAtrasadas(ts) {
-  const hoje = dayKey(ts == null ? Date.now() : ts);
-  return S.tarefas
-    .filter((t) => !t.feito && t.data && t.data < hoje)
-    .sort(ordemNoTempo);
-}
-
-function alternarTarefa(id) {
-  const t = getTarefa(id);
-  if (!t) return null;
-  t.feito = !t.feito;
-  t.feitoEm = t.feito ? Date.now() : 0;
-  saveNow();
-  return t;
-}
-
-/* Reposicionar no tempo: outro dia, outra hora, ou hora nenhuma. O fim só se
-   mantém se havia um — arrastar não inventa duração. */
-function moverTarefa(id, data, hora, fim) {
-  const t = getTarefa(id);
-  if (!t) return null;
-  if (data) t.data = data;
-  t.hora = hora || '';
-  t.fim = t.hora ? (fim || '') : '';
-  saveNow();
-  return t;
-}
-
-function removerTarefa(id) {
-  S.tarefas = S.tarefas.filter((t) => t.id !== id);
-  saveNow();
-}
-
-/* Empurra uma tarefa para outro dia sem ter que reabrir e reescrever tudo. */
-function adiarTarefa(id, dias) {
-  const t = getTarefa(id);
-  if (!t) return null;
-  const base = new Date(t.data ? tsDaData(t.data) : Date.now());
-  base.setDate(base.getDate() + dias);
-  t.data = dayKey(base.getTime());
-  saveNow();
-  return t;
-}
-
-/* =========================================================
-   METAS — o cofrinho
-   ========================================================= */
-
-function novaMeta(nome, alvo, cor) {
-  const m = {
-    id: uid('meta_'),
-    nome: nome || 'Nova meta',
-    alvo: Math.max(0, Number(alvo) || 0),
-    cor: cor || corLivre(S.metas),
-    prazo: null,
-    depositos: [],
-    criada: Date.now(),
-  };
-  S.metas.unshift(m);
-  save();
-  return m;
-}
-
-const getMeta = (id) => S.metas.find((m) => m.id === id);
-
-/* O saldo é a soma dos lançamentos, e retirada entra como valor negativo. Com
-   isso o extrato mostra o que saiu e quando, em vez de o saldo encolher sem
-   deixar rastro. */
-const metaGuardado = (m) => (m ? m.depositos.reduce((a, d) => a + d.valor, 0) : 0);
-const metaPct = (m) => (m && m.alvo > 0 ? Math.min(1, metaGuardado(m) / m.alvo) : 0);
-const metaFalta = (m) => Math.max(0, (m ? m.alvo : 0) - metaGuardado(m));
-const metaBatida = (m) => !!m && m.alvo > 0 && metaGuardado(m) >= m.alvo;
-const totalGuardado = () => S.metas.reduce((a, m) => a + metaGuardado(m), 0);
-const totalDasMetas = () => S.metas.reduce((a, m) => a + m.alvo, 0);
-
-function guardarNaMeta(id, valor, nota) {
-  const m = getMeta(id);
-  const v = Number(valor) || 0;
-  if (!m || !v) return null;
-  /* não deixa o cofrinho ficar negativo: retira no máximo o que tem dentro */
-  const lancado = v < 0 ? -Math.min(-v, metaGuardado(m)) : v;
-  if (!lancado) return null;
-  const d = { id: uid('d_'), valor: lancado, nota: nota || '', data: Date.now() };
-  m.depositos.unshift(d);
-  saveNow();
-  return d;
-}
-
-function removerDeposito(metaId, depId) {
-  const m = getMeta(metaId);
-  if (!m) return;
-  m.depositos = m.depositos.filter((d) => d.id !== depId);
-  saveNow();
-}
-
-function removerMeta(id) {
-  S.metas = S.metas.filter((m) => m.id !== id);
-  saveNow();
-}
-
-/* =========================================================
-   ESTUDOS — matérias, tópicos e horas
-   ========================================================= */
-
-function novaMateria(nome, cor, metaSemanal) {
-  const m = {
-    id: uid('mat_'),
-    nome: nome || 'Nova matéria',
-    cor: cor || corLivre(S.materias),
-    metaSemanal: Math.max(0, Math.round(Number(metaSemanal) || 120)),   // minutos
-    topicos: [],
-    sessoes: [],
-    criada: Date.now(),
-  };
-  S.materias.unshift(m);
-  save();
-  return m;
-}
-
-const getMateria = (id) => S.materias.find((m) => m.id === id);
-const topicosFeitos = (m) => (m ? m.topicos.filter((t) => t.feito).length : 0);
-const progressoMateria = (m) => (m && m.topicos.length ? topicosFeitos(m) / m.topicos.length : 0);
-
-function addTopico(matId, nome) {
-  const m = getMateria(matId);
-  if (!m || !nome) return null;
-  const t = { id: uid('tp_'), nome, feito: false, feitoEm: 0 };
-  m.topicos.push(t);
-  saveNow();
-  return t;
-}
-
-function alternarTopico(matId, topId) {
-  const m = getMateria(matId);
-  const t = m && m.topicos.find((x) => x.id === topId);
-  if (!t) return null;
-  t.feito = !t.feito;
-  t.feitoEm = t.feito ? Date.now() : 0;
-  saveNow();
-  return t;
-}
-
-function removerTopico(matId, topId) {
-  const m = getMateria(matId);
-  if (!m) return;
-  m.topicos = m.topicos.filter((t) => t.id !== topId);
-  saveNow();
-}
-
-function registrarEstudo(matId, minutos, nota, ts) {
-  const m = getMateria(matId);
-  const min = Math.round(Number(minutos) || 0);
-  if (!m || min <= 0) return null;
-  const s = { id: uid('es_'), min, nota: nota || '', data: ts == null ? Date.now() : ts };
-  m.sessoes.unshift(s);
-  saveNow();
-  return s;
-}
-
-function removerSessaoEstudo(matId, sesId) {
-  const m = getMateria(matId);
-  if (!m) return;
-  m.sessoes = m.sessoes.filter((s) => s.id !== sesId);
-  saveNow();
-}
-
-function removerMateria(id) {
-  S.materias = S.materias.filter((m) => m.id !== id);
-  saveNow();
-}
-
-/* Minutos estudados numa semana. Sem `ini`, a semana corrente. */
-function minutosNaSemana(m, ini) {
-  const i = ini == null ? inicioDaSemana() : ini;
-  const fim = i + 7 * 86400000;
-  return (m ? m.sessoes : []).reduce((a, s) => a + (s.data >= i && s.data < fim ? s.min : 0), 0);
-}
-
-const minutosTotais = (m) => (m ? m.sessoes.reduce((a, s) => a + s.min, 0) : 0);
-const estudoDaSemana = (ini) => S.materias.reduce((a, m) => a + minutosNaSemana(m, ini), 0);
-const metaEstudoSemana = () => S.materias.reduce((a, m) => a + (m.metaSemanal || 0), 0);
-
-/* Minutos por dia nos últimos `n` dias, do mais antigo para o mais novo, junto
-   com a cor da matéria que mais rendeu no dia — o gráfico junta matérias, e a
-   cor de cada barra diz de quem foi o dia. */
-function estudoPorDia(n, ate) {
-  const fim = new Date(ate == null ? Date.now() : ate);
-  fim.setHours(0, 0, 0, 0);
-  const dias = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(fim);
-    d.setDate(d.getDate() - i);
-    const k = dayKey(d.getTime());
-    let min = 0;
-    let melhor = 0;
-    let cor = corMarca();
-    S.materias.forEach((m) => {
-      const soma = m.sessoes.reduce((a, s) => a + (dayKey(s.data) === k ? s.min : 0), 0);
-      min += soma;
-      if (soma > melhor) { melhor = soma; cor = m.cor; }
-    });
-    dias.push({ ts: d.getTime(), min, cor });
-  }
-  return dias;
-}
 
 /* ---------- import / export ---------- */
 

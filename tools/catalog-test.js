@@ -13,16 +13,18 @@ const PORT = 9348;
 const PROFILE = path.join(os.tmpdir(), 'gymnotion-chrome');
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PROFILE, '--remote-debugging-port=' + PORT,
     '--window-size=390,844', 'about:blank',
   ], { stdio: 'ignore' });
@@ -188,7 +190,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ck(await ev("!!findExercise(S.workouts[0].exercises[0].exId)"), 'todo exId migrado existe no catálogo');
 
   console.log('\ncor do app fora do treino:');
-  await ev("popToRoot(); abrirModulo('academia');"); await sleep(400);
+  await ev("popToRoot(); irParaAba('hoje');"); await sleep(400);
   /* a ofensiva saiu da academia; o acento neutro aparece na sobrancelha */
   const fab = await ev("getComputedStyle(currentScreen().el.querySelector('.sec .eyebrow')).color");
   const marcaRGB = await ev(`(function () {
@@ -205,7 +207,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await shot('cat4-dentro-do-treino');
   await ev('popScreen();'); await sleep(400);
 
-  await ev("S.settings.tema = 'claro'; aplicarTema('claro'); popToRoot(); abrirModulo('academia');");
+  await ev("S.settings.tema = 'claro'; aplicarTema('claro'); popToRoot(); irParaAba('hoje');");
   await sleep(400);
   const claro = await ev("getComputedStyle(currentScreen().el.querySelector('.sec .eyebrow')).color");
   ck(claro !== 'rgb(255, 255, 255)', 'no tema claro o neutro escurece, senão sumiria (veio ' + claro + ')');

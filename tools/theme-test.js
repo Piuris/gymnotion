@@ -12,16 +12,18 @@ const PORT = 9346;
 const PROFILE = path.join(os.tmpdir(), 'gymnotion-chrome');
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PROFILE, '--remote-debugging-port=' + PORT,
     '--window-size=390,844', 'about:blank',
   ], { stdio: 'ignore' });
@@ -121,7 +123,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   }
 
   /* o acento do treino tem de sobreviver à troca de tema */
-  await ev("S.settings.tema = 'claro'; aplicarTema('claro'); popToRoot(); abrirModulo('academia');");
+  await ev("S.settings.tema = 'claro'; aplicarTema('claro'); popToRoot(); irParaAba('hoje');");
   await sleep(400);
   /* o botao flutuante saiu da academia; a chama da ofensiva usa o mesmo acento */
   const acento = await ev("getComputedStyle(currentScreen().el.querySelector('.sec .eyebrow')).color");
@@ -168,7 +170,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await ev("S.settings.tema = 'preto'; saveNow(); aplicarTema('preto');");
 
   console.log('\ntela de temas:');
-  await ev("popToRoot(); abrirModulo('config');"); await sleep(350);
+  await ev("popToRoot(); irParaAba('ajustes');"); await sleep(350);
   ck(await ev("currentScreen().el.textContent.includes('Tema')"), 'entrada Tema aparece no Perfil');
   await ev("telaTemas(currentScreen())"); await sleep(450);
   ck(await ev("currentScreen().el.querySelectorAll('.tema-row').length === TEMAS.length"),
@@ -185,7 +187,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   console.log('\ntela de login:');
   await ev("FIREBASE.apiKey = 'k'; FIREBASE.projectId = 'p';");
-  await ev("popToRoot(); abrirModulo('config');"); await sleep(350);
+  await ev("popToRoot(); irParaAba('ajustes');"); await sleep(350);
   await ev("telaLogin(currentScreen())"); await sleep(500);
   ck(await ev("!!currentScreen().el.querySelector('#lg-email')"), 'campo de e-mail presente');
   ck(await ev("!!currentScreen().el.querySelector('#lg-senha')"), 'campo de senha presente');
@@ -206,10 +208,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     'botão principal acompanha o modo');
   await ev("currentScreen().el.querySelector('[data-act=pular]').click()"); await sleep(450);
   /* o login foi aberto de dentro das configuracoes, entao e para la que ele volta */
-  ck(await ev("currentScreen().name === 'config'"), 'Agora não volta sem criar conta');
+  ck(await ev("currentScreen().name === 'ajustes'"), 'Agora não volta sem criar conta');
 
   console.log('\naparelho novo:');
-  await ev("S.workouts = []; S.sessions = []; saveNow(); popToRoot(); abrirModulo('academia');");
+  await ev("S.workouts = []; S.sessions = []; saveNow(); popToRoot(); irParaAba('hoje');");
   await sleep(400);
   ck(await ev("currentScreen().el.textContent.includes('Já tenho conta')"),
     'tela vazia oferece restaurar de uma conta');

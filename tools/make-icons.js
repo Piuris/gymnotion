@@ -29,10 +29,12 @@ const PORTA_CDP = 9345;
 const FUNDO = '#0D0D0F';
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   '/usr/bin/google-chrome',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -59,7 +61,7 @@ const TIPOS = { '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.png': 'image/png'
   await new Promise((r) => servidor.listen(PORTA_HTTP, '127.0.0.1', r));
 
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--mute-audio', '--no-first-run',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--mute-audio', '--no-first-run',
     '--user-data-dir=' + PERFIL, '--remote-debugging-port=' + PORTA_CDP, 'about:blank',
   ], { stdio: 'ignore' });
 

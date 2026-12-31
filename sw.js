@@ -1,5 +1,5 @@
 /* GymNotion — cache offline */
-const CACHE = 'gymnotion-v49';
+const CACHE = 'gymnotion-v50';
 
 const ASSETS = [
   './',
@@ -12,7 +12,6 @@ const ASSETS = [
   './js/store.js',
   './js/cloud.js',
   './js/ui.js',
-  './js/organizacao.js',
   './js/app.js',
   './icons/icon-180.png?v=3',
   './icons/icon-192.png?v=3',

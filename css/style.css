@@ -48,7 +48,7 @@
 
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
-  --tabbar-h: 54px; /* a capsula flutuante e mais alta que a faixa antiga */
+  --tabbar-h: 58px;
   /* O iPhone reserva 34px embaixo para o indicador de gesto. Reservar tudo isso
      empurra os ícones para cima e deixa uma faixa vazia visível; metade já
      mantém o indicador livre. */
@@ -256,8 +256,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
      faixa do relógio e da câmera; sem isto o conteúdo nasce embaixo dela */
   padding-top: calc(var(--safe-t) + 10px);
 }
-.screen.com-abas > .scroll > .sec:first-child,
-.screen.com-abas > .scroll > .saudar:first-child { padding-top: 4px; }
+.screen.com-abas > .scroll > .sec:first-child { padding-top: 4px; }
 
 /* ---------- cabeçalho ---------- */
 
@@ -286,10 +285,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   transition: transform .12s, background .15s;
 }
 .icon-btn:active { transform: scale(.92); background: var(--fill-2); }
-.icon-btn.plain { background: none; }
 .icon-btn svg { width: 22px; height: 22px; fill: currentColor; }
 .icon-btn.stroke svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.icon-btn.ghost { color: var(--txt); }
 
 .pill-btn {
   height: 48px; padding: 0 26px;
@@ -490,15 +487,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 /* ---------- treinos: tela principal ---------- */
 
-.top-bar {
-  display: flex; align-items: center; gap: 8px;
-  padding: calc(var(--safe-t) + 12px) 16px 8px;
-}
 .streak { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 510; }
 .streak svg { width: 26px; height: 26px; fill: var(--accent); }
-.top-bar .title { flex: 1; text-align: center; font-size: 21px; font-weight: 510; letter-spacing: -0.25px; }
-.burger { width: 44px; display: flex; justify-content: flex-end; color: var(--txt); }
-.burger svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
 
 .week { display: flex; padding: 6px 8px 14px; }
 .day {
@@ -549,19 +539,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   padding: 16px;
 }
 
-.plan-card { display: block; }
-.plan-row { display: flex; align-items: center; gap: 14px; }
-.plan-ico {
-  width: 46px; height: 46px; flex: 0 0 46px;
-  border-radius: var(--r-campo); background: var(--card-2);
-  display: flex; align-items: center; justify-content: center;
-}
-.plan-ico svg { width: 26px; height: 26px; fill: var(--accent); }
-.plan-txt { flex: 1; min-width: 0; }
-.plan-txt b { display: block; font-size: 18px; font-weight: 510; }
-.plan-txt span { display: block; font-size: 15px; color: var(--txt-2); margin-top: 2px; }
-.plan-card .chev { width: 18px; height: 18px; fill: none; stroke: var(--txt-2); stroke-width: 2.4; }
-
 .progress {
   height: 5px; border-radius: 3px;
   background: var(--fill-2);
@@ -572,8 +549,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 /* barra mais grossa onde ela é o principal sinal de cor da lista */
 .progress.alto { height: 9px; border-radius: 5px; margin: 12px 0 8px; }
 .progress.alto i { border-radius: 5px; }
-.plan-foot { display: flex; justify-content: space-between; font-size: 16px; font-weight: 510; }
-.plan-foot span:last-child { color: var(--txt-2); }
 
 /* anéis de estatística */
 .rings {
@@ -593,7 +568,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   font-size: min(19px, 5vw); font-weight: 510; letter-spacing: -0.21px;
 }
 .ring-sub { font-size: 11px; font-weight: 510; color: var(--accent); margin-top: 8px; line-height: 1.25; padding: 0 2px; }
-.ring-link { position: absolute; top: 62px; right: -8px; width: 16px; height: 2px; background: var(--fill-2); }
 
 /* cartão de sessão registrada */
 .sess { margin: 0 16px 14px; background: var(--card); border-radius: var(--r-lg); padding: 14px 16px 16px; }
@@ -620,153 +594,52 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .round-btn.dots svg { fill: currentColor; stroke: none; }
 
 /* FAB */
-.fab {
-  position: absolute;
-  right: 16px;
-  bottom: calc(var(--abas-total) + 16px);
-  width: 62px; height: 62px;
-  border-radius: var(--r-cartao);
-  background: var(--accent);
-  color: var(--on-accent, #fff);
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 8px 24px var(--sombra);
-  transition: transform .14s;
-  z-index: 5;
-}
-.fab:active { transform: scale(.92); }
-.fab svg { width: 30px; height: 30px; fill: currentColor; }
 
-/* ---------- barra de abas ---------- */
+/* ---------- barra de abas ----------
 
-/* Cápsula flutuante em vez de faixa colada na borda: o conteúdo passa por
-   baixo dela, o que dá profundidade e devolve altura à lista. O botão do menu
-   não navega — abre um painel por cima e vira ✕ enquanto ele está aberto. */
-/* =========================================================
-   A CÁPSULA QUE CRESCE
-
-   A cápsula das abas e o botão redondo ao lado são duas peças separadas. O
-   botão não abre um painel por cima: ele abre a **própria cápsula**, que cresce
-   de 234x54 até virar a grade de módulos e volta ao encolher.
-
-   Os dois conteúdos — a linha de abas e a grade — ficam absolutos dentro dela.
-   Se ocupassem espaço, empurrariam a caixa e a animação de tamanho brigaria com
-   o próprio conteúdo; assim a caixa manda no tamanho e eles só aparecem e
-   somem.
-   ========================================================= */
+   Cápsula flutuante em vez de faixa colada na borda: o conteúdo passa por baixo
+   dela. São quatro destinos com nome embaixo do ícone — com só quatro, o nome
+   cabe e ninguém precisa decorar desenho. */
 
 .tabbar {
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(var(--tabbar-pb) + 4px);
-  display: flex; align-items: flex-end; gap: 8px;
-  /* acima do fundo escurecido: o ✕ precisa continuar visível e clicável
-     enquanto o painel está aberto, como na referência */
-  z-index: 28;
-}
-
-.tab-capsula {
-  position: relative; overflow: hidden;
-  width: 234px; height: 54px;
+  width: min(340px, calc(100vw - 32px)); height: var(--tabbar-h);
+  padding: 4px;
+  display: flex; gap: 2px;
   border-radius: var(--r-pilula);
   background: var(--vidro);
   backdrop-filter: blur(26px) saturate(1.6);
   -webkit-backdrop-filter: blur(26px) saturate(1.6);
   border: 1px solid var(--line);
   box-shadow: 0 12px 34px var(--sombra);
-  transition:
-    width .44s cubic-bezier(.32, .72, 0, 1),
-    height .44s cubic-bezier(.32, .72, 0, 1),
-    border-radius .44s cubic-bezier(.32, .72, 0, 1);
+  z-index: 15;
 }
-.tab-capsula.aberta {
-  width: min(304px, calc(100vw - 88px));
-  height: calc(var(--linhas) * 82px + 16px);
-  border-radius: var(--r-cartao);
-}
-
-.tab-linha {
-  position: absolute; inset: 4px;
-  display: flex; gap: 2px;
-  transition: opacity .16s;
-}
-.tab-capsula.aberta .tab-linha { opacity: 0; pointer-events: none; }
-
 .tab {
-  width: 56px; height: 44px;
+  flex: 1; min-width: 0;
   border-radius: var(--r-pilula);
-  display: flex; align-items: center; justify-content: center;
-  color: var(--txt-3);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--txt-2);
   transition: background .18s, color .18s;
 }
-.tab svg { width: 22px; height: 22px; }
-.tab.on { background: var(--fill-1); color: var(--accent); }
+.tab svg { width: 21px; height: 21px; }
+.tab span { font-size: 11px; font-weight: 510; line-height: 1.2; }
+.tab.on { background: var(--a15); color: var(--accent); }
 
-/* O botão redondo é peça à parte, como no desenho: ele não pertence à cápsula,
-   e é por isso que continua no lugar enquanto ela cresce atrás dele. */
-.tab-mais {
-  width: 54px; height: 54px; flex: 0 0 54px;
-  border-radius: 50%;
-  background: var(--vidro);
-  backdrop-filter: blur(26px) saturate(1.6);
-  -webkit-backdrop-filter: blur(26px) saturate(1.6);
-  border: 1px solid var(--line);
-  box-shadow: 0 12px 34px var(--sombra);
-  transition: background .2s, color .2s, transform .2s;
-}
-.tab-mais:active { transform: scale(.92); }
-/* Aberto ele fica opaco: o vidro estava puxando a cor do que passasse atrás —
-   o botão amarelo do cronômetro tingia o ✕ de amarelo. */
-.tab-mais.aberto { background: var(--card-2); color: var(--txt); }
-
-.tab-grade {
-  position: absolute; inset: 8px;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px 2px;
-  align-content: start;
-  opacity: 0; pointer-events: none;
-  transition: opacity .14s;
-}
-.tab-capsula.aberta .tab-grade { opacity: 1; pointer-events: auto; transition: opacity .2s .12s; }
-
-.tab-item {
-  display: flex; flex-direction: column; align-items: center; gap: 5px;
-  padding: 6px 2px 8px;
-  min-width: 0;
-  border-radius: var(--r-campo);
-  /* cada ladrilho entra um pouquinho depois do anterior: a grade se monta da
-     esquerda para a direita em vez de piscar inteira */
-  opacity: 0; transform: translateY(6px);
-  transition: opacity .2s, transform .2s;
-}
-.tab-capsula.aberta .tab-item {
-  opacity: 1; transform: none;
-  transition-delay: calc(var(--i) * 22ms + 110ms);
-}
-.tab-ico {
-  width: 42px; height: 42px;
-  border-radius: var(--r-campo);
+/* Treino rolando enquanto se olha outra aba: uma faixa no topo leva de volta. */
+.faixa-ativo {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 9px;
+  padding: calc(var(--safe-t) + 11px) 16px 11px;
   background: var(--a15);
-  color: var(--accent);
-  display: flex; align-items: center; justify-content: center;
+  border-bottom: 1px solid var(--a35);
+  font-size: 14.5px; text-align: left;
 }
-.tab-ico svg { width: 20px; height: 20px; }
-.tab-nome {
-  max-width: 100%;
-  font-size: 10.5px; font-weight: 510; 
-  color: var(--txt-2);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.tab-item:active .tab-ico { transform: scale(.92); }
-.tab-item:active .tab-nome { color: var(--txt); }
-
-/* Escurece o que está atrás sem cobrir a cápsula: ela tem z-index maior, senão
-   o ✕ deixaria de ser clicável no exato momento em que ele é a única saída. */
-.tab-fundo {
-  position: absolute; inset: 0;
-  z-index: 26;
-  background: rgba(0, 0, 0, .34);
-  backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
-  animation: fade .2s;
-}
+.faixa-ativo i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--accent); }
+.faixa-ativo b { min-width: 0; font-weight: 510; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.faixa-ativo span { flex: 1; color: var(--txt-2); }
+.faixa-ativo em { flex: 0 0 auto; font-style: normal; font-weight: 510; color: var(--accent); }
+.faixa-ativo + .scroll { padding-top: 10px !important; }
 
 /* ---------- sessão / treino aberto ---------- */
 
@@ -1007,22 +880,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
    estreita e a bola nunca empurra a grade para fora da tela. Antes o botão
    ocupava a coluna inteira, e numa folha centralizada as bolas ficavam enormes
    e transbordavam. */
-.swatches {
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px 6px; padding: 6px 20px 16px;
-  justify-items: center;
-}
-.form .swatches { gap: 8px 6px; padding: 2px 20px 12px; }
-.swatch-btn {
-  width: min(42px, 100%); aspect-ratio: 1;
-  border-radius: 50%;
-  border: 2.5px solid transparent;
-  display: flex; align-items: center; justify-content: center;
-  transition: transform .12s;
-}
-.swatch-btn:active { transform: scale(.88); }
-.swatch-btn i { display: block; width: 74%; height: 74%; border-radius: 50%; }
-.swatch-btn.on { border-color: var(--contraste); }
 
 .icon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 8px 20px 20px; }
 .icon-cell {
@@ -1104,96 +961,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
 }
 .voltar-hoje:active { background: var(--fill-2); }
 
-.descanso-aviso {
-  display: flex; align-items: flex-start; gap: 10px;
-  width: calc(100% - 32px);
-  margin: 14px 16px 4px;
-  padding: 12px 14px;
-  border-radius: var(--r-cartao);
-  background: var(--fill-1);
-  color: var(--txt-2);
-  font-size: 14px; line-height: 1.4;
-}
-.descanso-aviso svg { width: 18px; height: 18px; flex: 0 0 18px; fill: currentColor; margin-top: 1px; }
-.descanso-aviso.alerta { color: var(--alerta); background: rgba(255, 195, 0, .12); }
-
-/* ---------- água ---------- */
-
-.agua-topo { padding: 8px 16px 4px; text-align: center; }
-
-.agua-anel {
-  width: 190px; height: 190px;
-  margin: 0 auto;
-  position: relative;
-}
-.agua-anel svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.agua-valor {
-  position: absolute; inset: 0;
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-}
-.agua-valor b { font-size: 44px; font-weight: 590; letter-spacing: -0.97px; }
-.agua-valor span { font-size: 15px; color: var(--txt-2); margin-top: 2px; }
-
-.agua-falta {
-  margin-top: 12px;
-  font-size: 15px; color: var(--txt-2);
-}
-
-.agua-copos {
-  display: flex; gap: 12px;
-  padding: 20px 16px 8px;
-}
-.agua-copo {
-  flex: 1;
-  height: 66px;
-  border-radius: var(--r-campo);
-  background: var(--card);
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  transition: transform .12s, background .15s;
-}
-.agua-copo:active { transform: scale(.95); background: var(--card-2); }
-.agua-copo b { font-size: 20px; font-weight: 510; color: var(--accent); }
-.agua-copo span { font-size: 12px; color: var(--txt-2); margin-top: 1px; }
-
-.agua-extras {
-  display: flex; gap: 12px;
-  padding: 4px 16px 8px;
-}
-.agua-extras button {
-  flex: 1; height: 44px;
-  border-radius: var(--r-campo);
-  background: var(--fill-1);
-  color: var(--txt-2);
-  font-size: 15px; font-weight: 510;
-}
-.agua-extras button:active { background: var(--fill-2); }
-.agua-extras button[disabled] { opacity: .4; pointer-events: none; }
-
-.agua-semana {
-  display: flex; align-items: flex-end; gap: 10px;
-  padding: 4px 16px 8px;
-  height: 130px;
-}
-.agua-dia { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; }
-.agua-barra {
-  flex: 1; width: 100%;
-  border-radius: 8px;
-  background: var(--fill-1);
-  display: flex; align-items: flex-end;
-  overflow: hidden;
-}
-/* enche em azul; o dia que bateu a meta fica no tom cheio */
-.agua-barra i {
-  display: block; width: 100%;
-  background: var(--a60);
-  border-radius: 8px;
-  transition: height .3s cubic-bezier(.32,.72,0,1);
-}
-.agua-dia.bateu .agua-barra i { background: var(--accent); }
-.agua-rotulo { font-size: 12px; color: var(--txt-3); margin-top: 6px; }
-
 /* ---------- calculadora de aquecimento ---------- */
 
 .calc-abrir {
@@ -1244,26 +1011,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
   border-radius: var(--r-pilula);
   background: var(--fill-1);
   font-size: 13.5px; font-weight: 510; color: var(--txt-2);
-}
-
-.calc-passo {
-  display: flex; align-items: center; gap: 4px;
-  background: var(--fill-1);
-  border-radius: var(--r-pilula);
-  padding: 3px;
-}
-.calc-passo button {
-  width: 34px; height: 34px; border-radius: 50%;
-  font-size: 20px; font-weight: 510; line-height: 1;
-  color: var(--accent);
-  display: flex; align-items: center; justify-content: center;
-}
-.calc-passo button:active { background: var(--fill-2); }
-.calc-passo button[disabled] { opacity: .3; pointer-events: none; }
-.calc-passo span {
-  min-width: 22px; text-align: center;
-  font-size: 17px; font-weight: 510;
-  font-variant-numeric: tabular-nums;
 }
 
 .calc-val {
@@ -1448,239 +1195,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
 .sheet-actions .pill-btn { flex: 1; }
 
 /* =========================================================
-   INÍCIO E MENU
-
-   As duas telas leem a mesma lista de módulos, então cada cartão e cada linha
-   recebe a cor do seu módulo: a grade é reconhecida de relance, sem ler nome
-   por nome.
-   ========================================================= */
-
-.cadernos {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 12px;
-  padding: 0 16px;
-}
-/* O atalho é um ladrilho: ícone no alto à direita, nome e uma frase curta
-   descansando no pé. O nome ganha duas linhas — "Configurações" e os títulos
-   longos cabem sem virar reticências no meio da palavra. */
-.caderno {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto 1fr;
-  gap: 10px;
-  min-height: 122px;
-  text-align: left;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  padding: 14px 16px 16px;
-  min-width: 0;
-  transition: transform .14s, background .15s, border-color .15s;
-}
-.caderno-ico { grid-column: 2; grid-row: 1; }
-.caderno-txt { grid-column: 1 / -1; grid-row: 2; align-self: end; }
-.caderno:active { transform: scale(.98); }
-.caderno:hover { border-color: var(--a35); }
-.caderno-ico {
-  width: 38px; height: 38px; flex: 0 0 38px;
-  border-radius: 50%;
-  background: var(--a15);
-  color: var(--accent);
-  display: flex; align-items: center; justify-content: center;
-}
-.caderno-ico svg { width: 20px; height: 20px; }
-.caderno-txt { flex: 1; min-width: 0; }
-.caderno-txt b {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-  font-size: 17px; font-weight: 510; letter-spacing: -0.19px; line-height: 1.2;
-  overflow: hidden;
-}
-.caderno-txt i {
-  display: block; margin-top: 3px; font-style: normal;
-  font-size: 13px; color: var(--txt-2);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-
-.mod-row {
-  display: flex; align-items: center; gap: 13px;
-  width: 100%; text-align: left;
-  padding: 13px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.mod-row:active { background: var(--fill-1); }
-.mod-ico {
-  width: 38px; height: 38px; flex: 0 0 38px; border-radius: var(--r-campo);
-  background: var(--a15);
-  display: flex; align-items: center; justify-content: center;
-}
-.mod-ico svg { width: 21px; height: 21px; fill: var(--accent); }
-.mod-txt { flex: 1; min-width: 0; }
-.mod-txt b { display: block; font-size: 17px; font-weight: 510; }
-.mod-txt span {
-  display: block; font-size: 13.5px; color: var(--txt-2); margin-top: 2px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.mod-row .chev { width: 18px; height: 18px; flex: 0 0 18px; fill: none; stroke: var(--txt-3); stroke-width: 2.4; stroke-linecap: round; }
-
-/* A academia perdeu a barra de abas ao virar tela empilhada; a ofensiva e o
-   atalho do resumo, que moravam no topo, passam a viver aqui. */
-.acad-barra {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 16px 8px;
-}
-.acad-barra .streak u {
-  font-style: normal; text-decoration: none;
-  font-size: 13px; font-weight: 500; color: var(--txt-2);
-}
-
-/* Sem barra de abas embaixo, o botão flutuante pode descer. */
-.screen:not(.com-abas) .fab { bottom: calc(18px + var(--safe-b)); }
-
-/* =========================================================
-   CRONOGRAMA
-   ========================================================= */
-
-.cal { padding: 4px 10px 6px; }
-
-.cal-topo {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 6px 4px;
-}
-.cal-topo b { font-size: 18px; font-weight: 510; letter-spacing: -0.2px; }
-/* Sem o fundo redondo: com ele, a seta de mes vira sosia do voltar da barra de
-   cima, e as duas ficam empilhadas na mesma coluna. */
-.cal-topo .icon-btn { width: 36px; height: 36px; background: none; color: var(--txt-2); }
-.cal-topo .icon-btn svg { width: 17px; height: 17px; }
-.cal-topo .icon-btn:active { background: var(--fill-1); }
-
-.cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-.cal-dow { text-align: center; font-size: 12px; color: var(--txt-3); padding: 6px 0 4px; }
-.cal-vazio { height: 46px; }
-
-.cal-dia {
-  height: 46px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 3px;
-  border-radius: var(--r-campo);
-}
-.cal-dia .n { font-size: 16px; font-weight: 510; color: var(--txt-2); line-height: 1; }
-.cal-dia .pontos { display: flex; gap: 3px; height: 5px; align-items: center; }
-.cal-dia .pontos i { width: 5px; height: 5px; border-radius: 50%; display: block; }
-.cal-dia:active { background: var(--fill-1); }
-.cal-dia.hoje .n { color: var(--accent); font-weight: 590; }
-.cal-dia.sel { background: var(--a22); }
-.cal-dia.sel .n { color: var(--txt); }
-
-.tarefa {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 16px 9px 10px;
-  border-bottom: 1px solid var(--line);
-  /* a faixa da esquerda é a cor da tarefa: identifica sem roubar a linha. Dois
-     pixels bastam num sistema de borda de um — três viravam um bloco */
-  border-left: 2px solid var(--accent);
-}
-.tarefa-txt { flex: 1; min-width: 0; }
-.tarefa-txt b {
-  display: block; font-size: 16.5px; font-weight: 510; letter-spacing: -0.18px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.tarefa-txt span {
-  display: block; font-size: 13px; color: var(--txt-2); margin-top: 2px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.tarefa-txt span:empty { display: none; }
-.tarefa.feito { border-left-color: var(--fill-2); }
-.tarefa.feito .tarefa-txt b { color: var(--txt-3); text-decoration: line-through; }
-
-/* Com o teclado aberto sobra pouca altura, e Salvar não pode depender de rolar
-   até o fim. Em vez de grudar os botões com `sticky` — que os faz flutuar por
-   cima da paleta — a folha vira três faixas: título fixo, miolo que rola e
-   botões fixos. Quem rola é o miolo, não a folha. */
-.sheet.com-form { display: flex; flex-direction: column; overflow: hidden; }
-.form { display: flex; flex-direction: column; min-height: 0; }
-.form h3, .form .sheet-actions { flex: 0 0 auto; }
-.form-corpo {
-  flex: 1 1 auto; min-height: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.form .sheet-actions { padding-top: 12px; border-top: 1px solid var(--line); }
-.form .chips { padding: 0 20px 14px; }
-.form-linha { display: flex; gap: 0; }
-.form-linha label {
-  flex: 1; min-width: 0;
-  font-size: 13px; color: var(--txt-2);
-  display: flex; flex-direction: column; gap: 6px;
-  padding: 0 0 0 20px;
-}
-.form-linha label:last-child { padding-left: 0; padding-right: 20px; }
-.form-linha .text-input { width: 100%; margin: 0 0 16px; }
-
-/* =========================================================
-   METAS, ESTUDOS E PASSOS
-
-   Os dois cartões são a mesma peça: nome, número, barra e um rodapé curto.
-   Cada um herda a cor do seu item, como as pastas de treino.
-   ========================================================= */
-
-.meta-card, .mat-card {
-  margin: 0 16px 12px;
-  background: var(--card);
-  border-radius: var(--r-lg);
-  padding: 14px 16px 16px;
-  border: 1px solid var(--a22);
-  transition: transform .14s;
-}
-.meta-card:active, .mat-card:active { transform: scale(.985); }
-/* a matéria carrega a cor num selo cheio, não num fio de 1px */
-.mat-card { border-color: var(--a35); }
-.meta-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.mat-ico {
-  width: 46px; height: 46px; flex: 0 0 46px;
-  border-radius: var(--r-campo);
-  background: var(--accent);
-  color: var(--on-accent, #000);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 22px; font-weight: 590; letter-spacing: -0.26px;
-}
-.meta-txt { flex: 1; min-width: 0; }
-.meta-txt b { display: block; font-size: 18px; font-weight: 510; letter-spacing: -0.2px; }
-.meta-txt span { display: block; font-size: 14px; color: var(--txt-2); margin-top: 3px; }
-.meta-pct { font-size: 17px; font-weight: 510; color: var(--accent); }
-.meta-foot { font-size: 13px; color: var(--txt-2); margin-top: 9px; }
-.meta-card.batida .meta-foot { color: var(--accent); font-weight: 510; }
-
-.dias-barras {
-  display: flex; align-items: flex-end; gap: 5px;
-  padding: 4px 16px 8px;
-  height: 132px;
-}
-.dias-col {
-  flex: 1; min-width: 0;
-  display: flex; flex-direction: column; align-items: center;
-  height: 100%;
-}
-.dias-barra {
-  flex: 1; width: 100%;
-  border-radius: 7px;
-  background: var(--fill-1);
-  display: flex; align-items: flex-end;
-  overflow: hidden;
-}
-.dias-barra i {
-  display: block; width: 100%; border-radius: 7px;
-  transition: height .3s cubic-bezier(.32, .72, 0, 1);
-}
-.dias-rotulo {
-  margin-top: 6px;
-  font-size: 11px; color: var(--txt-3);
-  white-space: nowrap;
-}
-.dias-col.tem .dias-rotulo { color: var(--txt-2); font-weight: 510; }
-
-
-
-/* =========================================================
    SISTEMA VISUAL: seção, herói, ações e linha do tempo
    ========================================================= */
 
@@ -1860,175 +1374,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
 
 /* Campo de cor: em vez de doze bolinhas ocupando duas fileiras, uma linha só
    que mostra a cor escolhida e abre o menu suspenso com os nomes. */
-.campo-cor {
-  display: flex; align-items: center; gap: 12px;
-  width: calc(100% - 40px); margin: 0 20px 16px;
-  height: 50px; border-radius: var(--r-campo);
-  background: var(--input-bg); border: 1px solid var(--line);
-  padding: 0 14px;
-}
-.campo-cor .dot { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; }
-.campo-cor .lab { flex: 1; min-width: 0; text-align: left; font-size: 17px; }
-.campo-cor .caret { width: 15px; height: 15px; flex: 0 0 15px; fill: none; stroke: var(--txt-2); stroke-width: 2.4; }
-.campo-cor:active { background: var(--fill-1); }
-
-/* =========================================================
-   GASTOS
-
-   A divisão do mês é uma lista de barras, uma por categoria, cada uma na cor
-   dela: a fatia se lê pelo comprimento e a categoria pela cor, sem legenda.
-   ========================================================= */
-
-.cat-lista { padding: 0 16px 4px; }
-
-.cat-linha {
-  display: flex; align-items: center; gap: 11px;
-  padding: 9px 0;
-}
-.cat-nome {
-  flex: 0 0 108px; min-width: 0;
-  display: flex; align-items: center; gap: 8px;
-  font-size: 14.5px; font-weight: 510;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.cat-nome i { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; background: var(--accent); }
-.cat-barra {
-  flex: 1; min-width: 0; height: 9px;
-  border-radius: 5px;
-  background: var(--fill-1);
-  overflow: hidden;
-}
-.cat-barra u {
-  display: block; height: 100%;
-  border-radius: 5px;
-  background: var(--accent);
-  text-decoration: none;
-}
-.cat-valor {
-  flex: 0 0 auto;
-  font-size: 14px; font-weight: 510;
-  font-variant-numeric: tabular-nums;
-}
-
-/* O teto estourado sai no tom de alerta: a barra cheia sozinha não distingue
-   "bateu o teto" de "passou dele". */
-.progress.alto.estourou i { background: var(--perigo); }
-
-.gasto-dia {
-  padding: 16px 16px 6px;
-  font-size: 13px; font-weight: 510;
-  letter-spacing: .6px; text-transform: uppercase;
-  color: var(--txt-3);
-}
-
-.gasto {
-  display: flex; align-items: center; gap: 10px;
-  padding: 11px 16px 11px 13px;
-  border-bottom: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-}
-.gasto-txt { flex: 1; min-width: 0; }
-.gasto-txt b {
-  display: block; font-size: 16.5px; font-weight: 510;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.gasto-txt span { display: block; font-size: 13px; color: var(--txt-2); margin-top: 2px; }
-.gasto-txt span:empty { display: none; }
-.gasto-valor {
-  font-size: 16.5px; font-weight: 510;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Um mês inteiro de barras: mais finas e sem rótulo, que aqui o que interessa
-   é o desenho do ritmo, não ler dia por dia. */
-.dias-barras.dias-mes { gap: 2px; height: 92px; padding-bottom: 4px; }
-.dias-mes .dias-barra { border-radius: 3px; }
-.dias-mes .dias-barra i { border-radius: 3px; background: var(--a60); }
-.dias-mes .dias-col.tem .dias-barra i { background: var(--accent); }
-.dias-mes .dias-col.hoje .dias-barra { box-shadow: inset 0 0 0 1.5px var(--a35); }
-
-/* Chips de categoria: o ponto na frente traz a cor dela, para escolher pela
-   cor e não só pelo nome. */
-.cat-chips { flex-wrap: wrap; overflow: visible; }
-.cat-chips .chip { height: 38px; padding: 0 14px; font-size: 14px; display: flex; align-items: center; gap: 7px; }
-.cat-ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--pt); flex: 0 0 9px; }
-
-.campo-data {
-  display: flex; flex-direction: column; gap: 6px;
-  font-size: 13px; color: var(--txt-2);
-  padding: 0 20px;
-}
-.campo-data .text-input { width: 100%; margin: 0 0 16px; }
-
-/* =========================================================
-   ESTANTE DE JOGOS
-
-   A capa é o item; o nome vem depois dela. Três colunas na proporção 3:4 é o
-   que faz a tela parecer uma prateleira em vez de uma lista com miniatura.
-   ========================================================= */
-
-.estante {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 10px;
-  padding: 4px 16px 12px;
-}
-.jogo { text-align: left; min-width: 0; transition: transform .14s; }
-.jogo:active { transform: scale(.96); }
-
-.jogo-capa {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  border-radius: var(--r-campo);
-  overflow: hidden;
-  background: var(--card-2);
-  border: 1px solid var(--line);
-  display: flex; align-items: center; justify-content: center;
-}
-.jogo-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.jogo-iniciais {
-  font-size: 30px; font-weight: 590; letter-spacing: -0.36px;
-  color: var(--txt-3);
-}
-
-/* O selo diz o estado sem roubar a capa: fica no pé, sobre um degradê que
-   garante leitura em capa clara ou escura. */
-.jogo-selo {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  padding: 14px 8px 6px;
-  background: linear-gradient(to top, rgba(0, 0, 0, .82), transparent);
-  color: #fff;
-  font-size: 11px; font-weight: 510;
-  letter-spacing: .4px; text-transform: uppercase;
-  text-align: center;
-}
-.jogo.estado-fila .jogo-selo { color: rgba(255, 255, 255, .72); }
-.jogo.estado-jogando .jogo-capa { border-color: var(--accent); }
-.jogo.estado-jogando .jogo-selo { color: var(--accent); }
-.jogo.estado-zerado .jogo-capa img { opacity: .55; }
-.jogo.estado-zerado .jogo-selo { color: #2BE86B; }
-
-.jogo-nome {
-  margin-top: 7px;
-  font-size: 13.5px; font-weight: 510; line-height: 1.25;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.jogo-plat { margin-top: 2px; font-size: 11.5px; color: var(--txt-3); }
-
-/* Escolha da capa no editor: a prévia ao lado dos botões, no mesmo formato em
-   que ela vai aparecer na estante. */
-.capa-escolha { display: flex; gap: 14px; padding: 0 20px 16px; }
-.capa-previa {
-  flex: 0 0 96px; width: 96px;
-  aspect-ratio: 3 / 4;
-  border-radius: var(--r-campo); overflow: hidden;
-  background: var(--card-2);
-  border: 1px solid var(--line);
-  display: flex; align-items: center; justify-content: center;
-}
-.capa-previa img { width: 100%; height: 100%; object-fit: cover; }
-.capa-botoes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
-.capa-botoes .acao { width: 100%; justify-content: flex-start; }
 
 /* =========================================================
    TELA LARGA
@@ -2072,11 +1417,7 @@ body.arrastando-algo .scroll { overflow: hidden; }
   /* ---------- o trilho ---------- */
   :root[data-lateral="fechada"] .lateral { padding-left: 8px; padding-right: 8px; }
   :root[data-lateral="fechada"] .lat-topo { padding: 0 0 22px; justify-content: center; }
-  :root[data-lateral="fechada"] .lat-topo b,
-  :root[data-lateral="fechada"] .lat-rotulo,
-  :root[data-lateral="fechada"] .lat-item span,
-  :root[data-lateral="fechada"] .lat-quem,
-  :root[data-lateral="fechada"] .lat-icone { display: none; }
+  :root[data-lateral="fechada"] .lat-topo b, :root[data-lateral="fechada"] .lat-item span, :root[data-lateral="fechada"] .lat-quem, :root[data-lateral="fechada"] .lat-icone { display: none; }
   :root[data-lateral="fechada"] .lat-item { justify-content: center; padding: 11px 0; }
   :root[data-lateral="fechada"] .lat-pe { flex-direction: column; gap: 10px; }
   :root[data-lateral="fechada"] .lat-conta { flex: none; padding: 0; justify-content: center; }
@@ -2101,14 +1442,13 @@ body.arrastando-algo .scroll { overflow: hidden; }
   .lat-item:hover { background: var(--fill-1); color: var(--txt); }
   .lat-item.on { background: var(--fill-2); color: var(--txt); font-weight: 510; }
   .lat-item.on svg { color: var(--accent); }
-  .lat-fim { margin-top: 8px; }
-
+  
   /* a pilha inteira começa depois da coluna */
   .screen { left: var(--lateral); }
   .backdrop, .pop-fundo { left: var(--lateral); }
 
-  /* sem cápsula e sem botão flutuante: a coluna já dá conta */
-  .tabbar, .tab-fundo { display: none; }
+  /* sem cápsula: a coluna já dá conta */
+  .tabbar { display: none; }
   .screen.com-abas > .scroll { padding-bottom: calc(32px + var(--safe-b)); padding-top: 26px; }
 
   /* O conteúdo respira mas não estica sem fim numa tela de 27 polegadas.
@@ -2122,17 +1462,12 @@ body.arrastando-algo .scroll { overflow: hidden; }
     padding-right: max(0px, calc((100% - var(--miolo)) / 2));
   }
   /* a barra de topo acompanha, senão o título dela sai do eixo do conteúdo */
-  .nav, .top-bar {
+  .nav {
     padding-left: calc(16px + max(0px, (100% - var(--miolo)) / 2));
     padding-right: calc(16px + max(0px, (100% - var(--miolo)) / 2));
   }
 
   .nav { padding-top: 22px; }
-  .fab { right: calc(50% - var(--miolo) / 2); }
-}
-
-@media (min-width: 900px) and (max-width: 1180px) {
-  .fab { right: 24px; }
 }
 
 /* =========================================================
@@ -2143,18 +1478,10 @@ body.arrastando-algo .scroll { overflow: hidden; }
    ela diz "aqui vai aparecer algo" em vez de deixar um buraco.
    ========================================================= */
 
-/* Duas colunas no celular, com o terceiro cartao ocupando a linha inteira: em
-   361px de largura, tres colunas dariam 110px cada e "R$ 3.849,70" nao caberia
-   em nenhuma delas. */
 .stats {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   padding: 4px 16px 16px;
-}
-.stats > .stat:last-child { grid-column: 1 / -1; }
-@media (min-width: 620px) {
-  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .stats > .stat:last-child { grid-column: auto; }
 }
 .stat {
   background: var(--card);
@@ -2182,9 +1509,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
   color: var(--txt);
   font-variant-numeric: tabular-nums;
 }
-/* A exceção: onde a cor É o dado — entrou, saiu, saldo no vermelho — o número
-   volta a ser colorido. Em toda outra parte quem identifica é a barra. */
-.stat.sinal b { color: var(--accent); }
 .stat span {
   display: block; margin-top: 3px;
   font-size: 12.5px; color: var(--txt-2);
@@ -2209,9 +1533,7 @@ body.arrastando-algo .scroll { overflow: hidden; }
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
-.hist-linha { padding: 0 16px 10px; font-size: 15px; color: var(--txt-2); }
 .bloco .progress.mini { margin: 12px 16px 4px; width: calc(100% - 32px); }
-.bloco > .estante { padding-top: 0; }
 
 .bloco-rot {
   padding: 0 16px 12px;
@@ -2219,105 +1541,8 @@ body.arrastando-algo .scroll { overflow: hidden; }
   letter-spacing: 1.2px; text-transform: uppercase;
   color: var(--txt-2);
 }
-.bloco > .cat-lista, .bloco > .gasto-dia:first-of-type { padding-top: 0; }
-.bloco > .tarefa:last-child, .bloco > .gasto:last-child { border-bottom: 0; }
+.bloco > .tarefa:last-child { border-bottom: 0; }
 .bloco > .pill-btn { margin: 4px 16px 12px; }
-
-/* Item de rotina que não vale hoje: fica à vista, apagado. Sumir no dia de
-   folga faria parecer que sumiu de vez. */
-.tarefa.fora { opacity: .45; }
-.tarefa.fora .check { pointer-events: none; }
-
-/* Os sete dias cabem numa linha só quando podem quebrar; a régua de chips rola
-   de lado por padrão, e aqui rolar esconderia sábado. */
-.dias-chips { flex-wrap: wrap; overflow: visible; }
-
-.vazio-tracejado {
-  margin: 0 16px 12px;
-  padding: 26px 18px;
-  border: 1px dashed var(--fill-3);
-  border-radius: var(--r-sm);
-  text-align: center;
-  font-size: 14px; color: var(--txt-2);
-  line-height: 1.4;
-}
-
-/* =========================================================
-   FORMULÁRIO NA PRÓPRIA TELA
-
-   O financeiro lança várias coisas seguidas; abrir e fechar uma folha a cada
-   uma seria trabalho a mais. Os campos se espalham quando há largura e
-   empilham quando não há.
-   ========================================================= */
-
-.form-linhas {
-  display: flex; flex-wrap: wrap; gap: 12px;
-  padding: 0 16px 14px;
-}
-.campo {
-  display: flex; flex-direction: column; gap: 6px;
-  font-size: 12.5px; color: var(--txt-2);
-  flex: 1 1 150px; min-width: 0;
-}
-.campo.cresce { flex: 3 1 220px; }
-.campo .text-input {
-  width: 100%; margin: 0;
-  height: 44px; font-size: 15.5px;
-}
-.campo select.text-input {
-  -webkit-appearance: none; appearance: none;
-  padding-right: 30px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--txt-2) 50%),
-    linear-gradient(135deg, var(--txt-2) 50%, transparent 50%);
-  background-position: calc(100% - 16px) 20px, calc(100% - 11px) 20px;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-}
-
-/* O botão desce até a base da linha para ficar alinhado com os campos, que
-   têm etiqueta em cima. */
-.form-acao { align-self: flex-end; flex: 0 0 auto; height: 44px; }
-/* Curto é a largura **mínima**, não a final: com `flex: 0 1`, dois campos de
-   130px numa linha de 358 deixavam 86px de sobra à direita e a linha ficava
-   torta. Crescendo, eles dividem a linha e o conteúdo centralizado cai no meio
-   de cada um. */
-.campo.curto { flex: 1 1 130px; }
-
-.mes-troca { padding: 0 22px 12px; }
-.mes-troca b { text-transform: none; }
-
-/* ---------- água ---------- */
-
-.agua-cabeca { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 16px; }
-.agua-num {
-  display: block; font-size: 34px; font-weight: 590; letter-spacing: -0.41px;
-  color: var(--accent);
-}
-.agua-meta { display: block; margin-top: 2px; font-size: 13.5px; color: var(--txt-2); }
-.agua-pct { font-size: 14px; font-weight: 510; color: var(--txt-2); font-variant-numeric: tabular-nums; }
-.bloco .progress.mini { margin: 12px 16px 0; width: calc(100% - 32px); }
-.agua-copos { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px 8px; }
-.agua-copos .acao { height: 38px; padding: 0 14px; font-size: 14px; }
-
-.gole {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.gole-txt { flex: 1; min-width: 0; }
-.gole-txt b { display: block; font-size: 16px; font-weight: 510; font-variant-numeric: tabular-nums; }
-.gole-txt span { display: block; font-size: 12.5px; color: var(--txt-3); margin-top: 1px; }
-.gole-txt span:empty { display: none; }
-.gole .acao { height: 34px; padding: 0 14px; font-size: 13.5px; }
-
-.dias-barras.agua-semana { height: 118px; }
-.dias-col.bateu .dias-barra i { background: var(--accent); }
-.dias-col .dias-barra i { background: var(--a60); }
-
-/* ---------- lançamento de entrada e saída ---------- */
-
-.gasto.entrada .gasto-valor { color: #25E36B; }
-.gasto.saida .gasto-valor { color: var(--txt); }
 
 /* ---------- utilitários ---------- */
 
@@ -2329,7 +1554,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
 .empty b { display: block; color: var(--txt); font-size: 19px; margin-bottom: 6px; }
 
 .section-title { padding: 18px 16px 10px; font-size: 15px; color: var(--txt-2); font-weight: 510; }
-.big-title { padding: 4px 20px 14px; font-size: 30px; font-weight: 590; letter-spacing: -0.36px; }
 .hint { padding: 0 16px 10px; font-size: 14px; color: var(--txt-2); line-height: 1.5; }
 
 .toast {
@@ -2357,438 +1581,12 @@ body.arrastando-algo .scroll { overflow: hidden; }
   display: flex; align-items: center; gap: 12px;
   z-index: 30;
 }
+/* sem a cápsula embaixo ela desce, e a lista reserva o lugar dela */
+.rest-bar.baixa { bottom: calc(14px + var(--safe-b)); }
+#app:has(.rest-bar.baixa) .screen > .scroll { padding-bottom: calc(92px + var(--safe-b)); }
 .rest-bar b { font-size: 22px; font-weight: 510; color: var(--accent); font-variant-numeric: tabular-nums; }
-.rest-bar span { flex: 1; font-size: 15px; color: var(--txt-2); }
+.rest-bar span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; color: var(--txt-2); }
 .rest-bar button { color: var(--accent); font-weight: 510; font-size: 16px; }
-
-/* =========================================================
-   O PAINEL DO INÍCIO
-
-   O desenho de referência abre com a data em corpo pequeno, a saudação em
-   corpo de manchete e um painel de cartões. Cada cartão responde uma pergunta
-   e nada mais: o que tem hoje, o que vem depois, quanto se estudou.
-   ========================================================= */
-
-.saudar {
-  display: flex; align-items: flex-start; gap: 16px;
-  padding: 22px 16px 16px;
-}
-.saudar-txt { flex: 1; min-width: 0; }
-.saudar-data {
-  font-size: 13.5px; color: var(--txt-2);
-  letter-spacing: .2px;
-}
-.saudar h1 {
-  margin: 6px 0 0;
-  font-size: clamp(30px, 8vw, 46px);
-  font-weight: 590; letter-spacing: -1.01px; line-height: 1.04;
-}
-/* o nome sai na cor do contexto: é o único pedaço colorido do cabeçalho, e é
-   o que faz o título parecer dirigido a alguém */
-.saudar h1 i { font-style: normal; color: var(--accent); }
-.saudar-btn {
-  display: flex; align-items: center; gap: 7px;
-  flex: 0 0 auto;
-  height: 36px; padding: 0 15px;
-  border-radius: var(--r-pilula);
-  background: var(--fill-1);
-  border: 1px solid var(--line);
-  color: var(--txt-2);
-  font-size: 13.5px; font-weight: 510;
-  transition: transform .12s, background .15s, color .15s;
-}
-.saudar-btn svg { width: 15px; height: 15px; }
-.saudar-btn:active { transform: scale(.96); }
-.saudar-btn:hover { background: var(--fill-2); color: var(--txt); }
-@media (max-width: 420px) {
-  .saudar-btn span { display: none; }
-  .saudar-btn { padding: 0; width: 36px; justify-content: center; }
-}
-
-/* Uma coluna no celular, três no computador. O segundo painel é 1 + 2: o
-   cronômetro é estreito por natureza e os atalhos precisam de espaço. */
-.painel {
-  display: grid; grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding: 0 16px 14px;
-}
-@media (min-width: 900px) {
-  .painel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  /* o cronômetro não acompanha a altura da grade de módulos ao lado dele */
-  .painel.dois { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
-}
-
-.pcard {
-  /* coluna para o rodapé do cartão poder descer até o pé: lado a lado, três
-     cartões de alturas diferentes deixariam os botões em degrau */
-  display: flex; flex-direction: column;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  padding: 16px 0 8px;
-  overflow: hidden;
-  text-align: left;
-  min-width: 0;
-}
-.pcard-topo {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding: 0 16px 14px;
-}
-.pcard-rot {
-  font-size: 11.5px; font-weight: 510;
-  letter-spacing: 1.2px; text-transform: uppercase;
-  color: var(--txt-2);
-}
-.pcard-nota { font-size: 12.5px; color: var(--txt-3); padding-top: 1px; }
-.pcard-sub { display: block; margin-top: 4px; font-size: 14px; color: var(--txt-2); }
-.pcard-lead { padding: 0 16px 12px; font-size: 15px; color: var(--txt-corpo); }
-.pcard-link {
-  font-size: 13.5px; font-weight: 510; color: var(--accent);
-  padding: 0; background: none;
-}
-.pcard > .vazio-tracejado { margin-bottom: 10px; }
-.pcard > .tarefa:first-of-type { border-top: 1px solid var(--line); }
-
-/* "Adicionar tarefa" mora no pé do cartão, como no desenho: a linha pontilhada
-   em cima separa sem fechar o cartão com uma borda cheia. */
-.pcard-add {
-  display: flex; align-items: center; gap: 9px;
-  width: calc(100% - 32px); margin: auto 16px 8px;
-  padding: 11px 0 0;
-  border-top: 1px dashed var(--fill-3);
-  color: var(--txt-2); font-size: 14.5px; font-weight: 510;
-  background: none;
-}
-.pcard-add svg { width: 15px; height: 15px; fill: var(--accent); }
-.pcard-add:active { color: var(--txt); }
-
-.pcard-btn {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  width: calc(100% - 32px); margin: auto 16px 10px;
-  height: 46px; padding: 0 16px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--fill-1);
-  color: var(--txt); font-size: 14.5px; font-weight: 510;
-  transition: transform .12s, border-color .15s;
-}
-.pcard-btn svg { width: 15px; height: 15px; flex: 0 0 15px; fill: none; stroke: var(--txt-2); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.pcard-btn:active { transform: scale(.985); }
-.pcard-btn:hover { border-color: var(--a35); }
-
-/* ---------- próximos dias ---------- */
-.prox {
-  display: flex; align-items: center; gap: 13px;
-  width: 100%; padding: 8px 16px 10px;
-  text-align: left; background: none;
-}
-.prox-dia {
-  flex: 0 0 38px; text-align: center;
-  color: var(--accent);
-}
-.prox-dia i {
-  display: block; font-style: normal;
-  font-size: 10.5px; font-weight: 510; letter-spacing: 1px; text-transform: uppercase;
-  opacity: .8;
-}
-.prox-dia b {
-  display: block; font-size: 21px; font-weight: 590; letter-spacing: -0.25px;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.prox-txt { flex: 1; min-width: 0; }
-.prox-txt b {
-  display: block; font-size: 15.5px; font-weight: 510; letter-spacing: -0.17px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.prox-txt span {
-  display: block; margin-top: 2px; font-size: 13px; color: var(--txt-2);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.prox:active { background: var(--fill-1); }
-
-/* ---------- tempo de estudo ---------- */
-.estudo-total { text-align: right; flex: 0 0 auto; }
-.estudo-total b {
-  display: block;
-  font-size: 26px; font-weight: 590; letter-spacing: -0.31px; line-height: 1;
-  color: var(--txt);
-  font-variant-numeric: tabular-nums;
-}
-.estudo-total i {
-  display: block; margin-top: 4px; font-style: normal;
-  font-size: 10.5px; font-weight: 510; letter-spacing: 1.2px; text-transform: uppercase;
-  color: var(--txt-3);
-}
-.estudo-graf { padding: 0 8px; }
-.graf { display: block; width: 100%; height: 96px; }
-.estudo-dows {
-  display: flex; justify-content: space-between;
-  padding: 6px 12px 0;
-  font-size: 11px; color: var(--txt-3);
-}
-.estudo-pe {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: auto 16px 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-.estudo-pe > div { min-width: 0; }
-.estudo-pe i {
-  display: block; font-style: normal;
-  font-size: 10px; font-weight: 510; letter-spacing: 1.1px; text-transform: uppercase;
-  color: var(--txt-3);
-}
-.estudo-pe b {
-  display: block; margin-top: 3px;
-  font-size: 15.5px; font-weight: 510; letter-spacing: -0.17px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- cronômetro ---------- */
-/* O visor era um retângulo inteiro na cor, embaixo de um gráfico na cor e ao
-   lado de um botão na cor: sobrava acento e faltava hierarquia. Agora ele é
-   superfície neutra, e o único elemento cromático do cartão é o botão — que é
-   a ação. */
-.crono-visor {
-  margin: 4px 16px 14px;
-  padding: 18px 10px;
-  border-radius: var(--r-sm);
-  background: var(--card-2);
-  border: 1px solid var(--line);
-  text-align: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: clamp(30px, 9vw, 40px); font-weight: 510; letter-spacing: 2px;
-  color: var(--txt);
-  font-variant-numeric: tabular-nums;
-}
-.crono-acoes { display: flex; align-items: center; gap: 10px; padding: 0 16px 12px; }
-.crono-acoes .pill-btn { flex: 1; height: 44px; gap: 8px; font-size: 16px; }
-.crono-acoes .pill-btn svg { width: 17px; height: 17px; fill: currentColor; }
-.crono-acoes .icon-btn { width: 44px; height: 44px; flex: 0 0 44px; }
-.crono-acoes .icon-btn svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
-
-/* ---------- atalhos ---------- */
-.atalhos { min-width: 0; }
-.atalhos-topo {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  padding: 4px 2px 12px;
-}
-/* 155px deixa dois ladrilhos por linha no celular e três na coluna larga do
-   painel: oito módulos em coluna única virariam meia tela de rolagem */
-.painel .cadernos { padding: 0; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
-
-/* =========================================================
-   CRONOGRAMA: A GRADE DA SEMANA
-
-   A lista responde "o que tem hoje"; a grade responde "como o dia está
-   distribuído". Em janela estreita ela rola de lado com coluna de 92px, porque
-   sete colunas em 390px dariam 47px cada e nenhum nome caberia.
-   ========================================================= */
-
-.crono-barra {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
-  padding: 0 16px 14px;
-}
-/* base de 240px: em janela estreita a data não cabe ao lado dos controles e
-   ganha a linha inteira, em vez de encolher até sumir entre as setas */
-.crono-nav { display: flex; align-items: center; gap: 4px; flex: 1 1 240px; min-width: 0; }
-.crono-nav b {
-  flex: 1; min-width: 0;
-  font-size: 15px; font-weight: 510; letter-spacing: -0.16px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.crono-nav .icon-btn {
-  width: 34px; height: 34px; flex: 0 0 34px;
-  background: none; color: var(--txt-2);
-}
-.crono-nav .icon-btn svg { width: 15px; height: 15px; }
-.crono-nav .icon-btn:active { background: var(--fill-1); }
-.crono-hoje {
-  height: 34px; padding: 0 12px;
-  border-radius: var(--r-pilula); background: none;
-  color: var(--accent); font-size: 14px; font-weight: 510;
-}
-.crono-hoje:active { background: var(--a15); }
-.crono-barra .pill-btn { height: 36px; padding: 0 16px; font-size: 14.5px; gap: 7px; }
-.crono-barra .pill-btn svg { width: 14px; height: 14px; fill: currentColor; }
-
-/* Chave de duas posições. Ela mostra o que está aberto e o que existe além
-   disso — dois botões soltos não diriam que são alternativas um do outro. */
-.seg {
-  display: flex; gap: 2px; margin-left: auto;
-  padding: 3px;
-  border-radius: var(--r-pilula);
-  background: var(--fill-1);
-  border: 1px solid var(--line);
-}
-.seg button {
-  height: 30px; padding: 0 14px;
-  border-radius: var(--r-pilula); background: none;
-  color: var(--txt-2); font-size: 13.5px; font-weight: 510;
-  transition: background .15s, color .15s;
-}
-.seg button.on { background: var(--a22); color: var(--accent); }
-
-.grade-crono { padding: 0 16px 16px; }
-.gc-rolo {
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--card);
-  -webkit-overflow-scrolling: touch;
-}
-.gc-tabela { min-width: calc(52px + var(--cols) * 92px); }
-.gc-cab, .gc-todo-dia, .gc-corpo {
-  display: grid;
-  grid-template-columns: 52px repeat(var(--cols), minmax(0, 1fr));
-}
-.gc-cab { border-bottom: 1px solid var(--line); }
-.gc-canto {
-  border-right: 1px solid var(--line);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 9.5px; line-height: 1.15; text-align: center;
-  color: var(--txt-3); padding: 4px;
-}
-.gc-dia {
-  padding: 10px 4px 9px; text-align: center;
-  border-left: 1px solid var(--line);
-  transition: background .15s;
-}
-.gc-dia i {
-  display: block; font-style: normal;
-  font-size: 10px; font-weight: 510; letter-spacing: 1px;
-  color: var(--txt-3);
-}
-.gc-dia b {
-  display: block; margin-top: 3px;
-  font-size: 19px; font-weight: 510; letter-spacing: -0.21px;
-  font-variant-numeric: tabular-nums;
-}
-/* hoje é o único dia pintado: a coluna inteira ganha um fundo de acento fraco,
-   como no desenho, e o número sai na cor */
-.gc-dia.hoje { background: var(--a10); }
-.gc-dia.hoje b, .gc-dia.hoje i { color: var(--accent); }
-.gc-dia.sel { box-shadow: inset 0 -2px 0 var(--accent); }
-.gc-dia:active { background: var(--fill-1); }
-
-.gc-todo-dia { border-bottom: 1px solid var(--line); }
-.gc-avulsos {
-  display: flex; flex-wrap: wrap; gap: 4px;
-  padding: 6px 5px;
-  border-left: 1px solid var(--line);
-  align-content: flex-start;
-}
-.gc-chip {
-  max-width: 100%;
-  padding: 4px 8px;
-  border-radius: 7px;
-  background: var(--a22);
-  color: var(--accent);
-  font-size: 11.5px; font-weight: 510;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.gc-chip.feito { opacity: .45; text-decoration: line-through; }
-
-/* O que se repete tem a borda tracejada. Rotina e tarefa levam a mesma cor
-   desde que o app passou a ter uma só, e sem isso um bloco de segunda a sexta
-   ficaria indistinguível de um compromisso de uma vez só. */
-.gc-chip.rotina { border: 1px dashed var(--a35); }
-.gc-bloco.rotina { border-left-style: dashed; }
-
-.gc-corpo { padding-top: 8px; }
-.gc-horas { border-right: 1px solid var(--line); }
-.gc-hora {
-  height: var(--alt);
-  padding-right: 7px;
-  text-align: right;
-  font-size: 10.5px; color: var(--txt-3);
-  font-variant-numeric: tabular-nums;
-}
-/* a etiqueta encosta na linha da hora, não no meio da faixa */
-.gc-hora span { display: block; transform: translateY(-6px); }
-
-.gc-col {
-  position: relative;
-  border-left: 1px solid var(--line);
-  background-image: repeating-linear-gradient(to bottom,
-    var(--line) 0, var(--line) 1px, transparent 1px, transparent var(--alt));
-}
-.gc-col.hoje { background-color: var(--a10); }
-
-.gc-bloco {
-  position: absolute; left: 3px; right: 3px;
-  /* o miolo de um <button> é centralizado pelo navegador: num bloco de nove
-     horas o nome ia parar no meio da tarde. Coluna alinhada ao topo resolve. */
-  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
-  overflow: hidden;
-  padding: 5px 7px;
-  border-radius: 7px;
-  border-left: 3px solid var(--accent);
-  background: var(--a22);
-  color: var(--accent);
-  text-align: left;
-  transition: transform .12s, filter .15s;
-}
-.gc-bloco b {
-  display: block;
-  font-size: 12.5px; font-weight: 510; line-height: 1.2;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.gc-bloco span {
-  display: block; margin-top: 2px;
-  font-size: 10.5px; opacity: .8;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-/* bloco curto não tem altura para duas linhas: some com a segunda em vez de
-   cortá-la pela metade */
-.gc-bloco.baixo span { display: none; }
-.gc-bloco.feito { opacity: .5; }
-.gc-bloco.feito b { text-decoration: line-through; }
-.gc-bloco:active { transform: scale(.985); }
-.gc-bloco:hover { filter: brightness(1.12); }
-
-/* ---------- meta de água: passo de 100 ml na própria tela ---------- */
-.meta-passo {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
-  padding: 0 16px 4px;
-}
-/* `:not` para o link de texto ao lado não herdar o corpo de 22px dos redondos:
-   ele estava saindo do tamanho do número e quebrando em duas linhas */
-.meta-passo > button:not(.meta-livre) {
-  width: 40px; height: 40px; flex: 0 0 40px;
-  border-radius: 50%;
-  background: var(--a15);
-  color: var(--accent);
-  font-size: 22px; font-weight: 510; line-height: 1;
-  transition: transform .12s, background .15s;
-}
-.meta-passo > button:not(.meta-livre):active { transform: scale(.92); background: var(--a22); }
-.meta-passo > button:not(.meta-livre)[disabled] { opacity: .35; pointer-events: none; }
-.meta-passo b {
-  min-width: 96px; text-align: center;
-  font-size: 26px; font-weight: 590; letter-spacing: -0.31px;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-/* "Outro valor" e "voltar ao peso" são a saída para quem não quer somar de
-   100 em 100; ficam como texto para não competir com os dois botões redondos */
-.meta-livre {
-  background: none; padding: 0;
-  font-size: 13.5px; font-weight: 510; color: var(--txt-2);
-  text-decoration: underline; text-underline-offset: 3px;
-}
-.meta-livre:active { color: var(--accent); }
-.meta-nota {
-  padding: 8px 16px 10px;
-  font-size: 13px; color: var(--txt-3); line-height: 1.45;
-}
-
-/* o cartão do painel também aparece solto numa tela que rola, e aí precisa da
-   mesma margem lateral dos blocos */
-.scroll > .pcard { margin: 0 16px 14px; }
 
 /* Folha com três saídas empilhadas: lado a lado, "Ficar com o que está na
    nuvem" não caberia em botão nenhum sem virar reticências. */
@@ -2803,13 +1601,7 @@ body.arrastando-algo .scroll { overflow: hidden; }
   /* a marca leva a cor do app: é ela que anuncia de que cor o resto vai ser */
   .lat-topo b { color: var(--accent); }
 
-  .lat-rotulo {
-    padding: 0 12px 8px;
-    font-size: 11px; font-weight: 510;
-    letter-spacing: 1.4px; text-transform: uppercase;
-    color: var(--txt-3);
-  }
-
+  
   .lat-pe {
     display: flex; align-items: center; gap: 6px;
     margin-top: 10px; padding-top: 12px;
@@ -2883,24 +1675,6 @@ body.arrastando-algo .scroll { overflow: hidden; }
   display: block; font-style: normal; font-size: 12.5px; color: var(--txt-2);
 }
 
-/* ---------- o editor de anotação ---------- */
-.nota { padding: 8px 16px 24px; }
-.nota-titulo {
-  display: block; width: 100%;
-  background: none; border: 0; outline: none;
-  padding: 6px 0 10px;
-  font-size: 26px; font-weight: 590; letter-spacing: -0.31px;
-  color: var(--txt);
-}
-.nota-texto {
-  display: block; width: 100%;
-  min-height: 52vh;
-  background: none; border: 0; outline: none; resize: none;
-  font-size: 16px; line-height: 1.6;
-  color: var(--txt-corpo);
-}
-.nota-titulo::placeholder, .nota-texto::placeholder { color: var(--txt-3); }
-
 /* A série de preparo que acabou de ser recalculada pisca uma vez: o número
    mudou sozinho, e o olho precisa saber onde olhar. */
 @keyframes recalculada {
@@ -2909,80 +1683,124 @@ body.arrastando-algo .scroll { overflow: hidden; }
 }
 .set-row.recalculada { animation: recalculada 1s ease-out; }
 
-/* ---------- os dias da semana na própria linha ----------
+/* =========================================================
+   AS QUATRO ABAS
+   ========================================================= */
 
-   Sete alvos numa linha de 390px: 26px cada, que é pequeno para o dedo se
-   estivessem sozinhos, mas eles ficam numa faixa de 30px de altura e erram
-   para o vizinho — que é outro dia, não outra ação. O custo de errar é um
-   toque a mais, e não uma tela aberta sem querer. */
-.rot-sub { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 3px; }
-.rot-sub i {
-  font-style: normal; font-size: 13px; color: var(--txt-2);
-  font-variant-numeric: tabular-nums;
-}
-.dias-toque { display: flex; gap: 2px; }
-.dia-toque {
-  width: 26px; height: 26px; flex: 0 0 26px;
-  border-radius: var(--r-campo);
-  font-size: 11.5px; font-weight: 510;
-  color: var(--txt-3);
-  background: var(--fill-1);
-  transition: background .14s, color .14s, transform .12s;
-}
-.dia-toque:active { transform: scale(.9); }
-.dia-toque.on { background: var(--a22); color: var(--accent); }
-/* Sem nenhum dia marcado o item vale todo dia, e os sete acendem de leve: é a
-   diferença entre "vale sempre" e "não vale nunca", que sete apagados não
-   diriam. */
-.dia-toque.todo { background: var(--fill-1); color: var(--txt-2); }
-.tarefa.feito .dia-toque { opacity: .6; }
+.pill-btn.largo { width: calc(100% - 32px); margin: 0 16px 12px; }
 
-/* ---------- a grade se arrasta ----------
+/* ---------- hoje ---------- */
 
-   O bloco que está sendo levado fica onde estava, apagado; o que anda com o
-   dedo é um fantasma com a hora escrita. Ver a hora mudar de quinze em quinze
-   enquanto se arrasta é o que faz o gesto dispensar confirmação. */
-.gc-bloco, .gc-chip {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none; user-select: none;
+.bloco.semana { padding: 10px 0 0; }
+.semana .week { padding: 0 6px 10px; }
+.semana-pe {
+  display: block; width: 100%; text-align: left;
+  padding: 12px 16px 15px;
+  border-top: 1px solid var(--line);
 }
-.gc-bloco.arrastando, .gc-chip.arrastando { opacity: .3; }
-.gc-bloco.fantasma {
-  pointer-events: none; z-index: 5;
-  background: var(--a35);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
-  outline: 1px solid var(--accent); outline-offset: -1px;
-}
-.gc-bloco.fantasma b, .gc-bloco.fantasma span { display: block; }
-.gc-avulsos { min-height: 30px; transition: background .12s; }
-.gc-avulsos.alvo { background: var(--a10); box-shadow: inset 0 0 0 1px var(--accent); }
+.semana-pe:active { background: var(--fill-1); }
+.semana-txt { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.semana-txt .meta-linha { padding: 0; font-size: 16px; letter-spacing: -0.17px; }
+.semana-txt i { font-style: normal; font-size: 14px; color: var(--txt-2); }
+.semana-pe .progress.mini { display: block; width: 100%; margin: 9px 0 0; }
 
-/* O check no canto do bloco: marcar sem abrir nada. Pequeno porque divide o
-   bloco com o nome, mas o círculo inteiro é o alvo. */
-.gc-ok {
-  position: absolute; top: 4px; right: 4px;
-  width: 18px; height: 18px; border-radius: 50%;
-  border: 1.5px solid var(--a35);
-  display: flex; align-items: center; justify-content: center;
-  font-style: normal; cursor: pointer;
-  transition: background .12s, transform .12s;
+.hero { min-height: 0; gap: 26px; padding: 20px; cursor: pointer; }
+.hero-acao {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  width: 100%; height: 50px; margin-top: 18px;
+  border-radius: var(--r-pilula);
+  /* o negativo do cartão: o fundo é a cor do texto e o texto é a cor do treino */
+  background: var(--on-accent, #000); color: var(--accent);
+  font-size: 17px; font-weight: 590;
+  transition: transform .12s;
 }
-.gc-ok svg { width: 10px; height: 10px; fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.gc-ok:active { transform: scale(.85); }
-.gc-bloco.feito .gc-ok, .gc-chip.feito .gc-ok { background: var(--accent); border-color: var(--accent); }
-.gc-bloco.feito .gc-ok svg, .gc-chip.feito .gc-ok svg { stroke: var(--on-accent, #000); }
-.gc-bloco.feito { opacity: .65; }
-.gc-bloco b { padding-right: 20px; }
-.gc-bloco.baixo .gc-ok { top: 50%; transform: translateY(-50%); }
-.gc-bloco.baixo .gc-ok:active { transform: translateY(-50%) scale(.85); }
-.gc-chip { display: inline-flex; align-items: center; gap: 5px; padding-left: 5px; }
-.gc-chip .gc-ok { position: static; width: 14px; height: 14px; flex: 0 0 14px; }
-.gc-chip .gc-ok svg { width: 8px; height: 8px; }
-.gc-chip.feito { opacity: .6; }
+.hero-acao svg { width: 17px; height: 17px; fill: currentColor; }
+.hero-acao:active { transform: scale(.98); }
+.hero-menu svg { fill: none; }
 
-.rot-sub em {
-  font-style: normal; font-size: 11px; font-weight: 510;
-  color: var(--txt-3);
-  padding: 1px 6px; border-radius: var(--r-selo);
-  background: var(--fill-1);
+/* ---------- treinos ---------- */
+
+.sec-linha { display: flex; align-items: flex-end; justify-content: space-between; padding-right: 16px; }
+.sec-linha:first-child .sec { padding-top: 4px; }
+.sec-linha .icon-btn { margin-bottom: 8px; }
+
+.plano-resumo { display: block; width: calc(100% - 32px); text-align: left; padding-bottom: 14px; }
+.plano-resumo:active { background: var(--card-2); }
+.plano-resumo .bloco-rot { display: flex; justify-content: space-between; }
+.plano-resumo .bloco-rot em {
+  font-style: normal; font-size: 13.5px; letter-spacing: 0; text-transform: none; color: var(--accent);
+}
+.plano-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; padding: 0 12px; }
+.plano-dias > div { text-align: center; min-width: 0; }
+.plano-dias i { display: block; font-style: normal; font-size: 12px; color: var(--txt-3); }
+.plano-dias .hoje i { color: var(--txt); font-weight: 590; }
+.plano-dias u { display: block; height: 6px; margin: 6px 0; border-radius: 3px; }
+.plano-dias u.folga { background: var(--fill-3); }
+.plano-dias u.livre { background: var(--fill-1); }
+.plano-dias span {
+  display: block; font-size: 11px; color: var(--txt-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ---------- treino em andamento ---------- */
+
+.timer { padding-bottom: 6px; line-height: 1.3; }
+.sessao-prog { padding: 0 16px 14px; text-align: center; }
+.sessao-prog .progress.mini { margin: 6px 0 8px; }
+.sessao-prog .progress i { transition: width .3s; }
+.sessao-prog span { font-size: 14px; color: var(--txt-2); }
+
+.ex-item .name small {
+  display: block; margin-top: 1px;
+  font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--txt-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+button.ex-item { width: 100%; text-align: left; }
+.ex-item.atual { background: var(--a10); box-shadow: inset 3px 0 0 var(--accent); }
+.ex-item.feito .name { color: var(--txt-2); }
+
+.pill-btn.proximo { margin-top: 18px; }
+.proximo span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.proximo svg { width: 17px; height: 17px; flex: 0 0 17px; }
+.notes { min-height: 72px; margin: 14px 16px 0; font-size: 16px; }
+.notes::placeholder { color: var(--txt-3); }
+.chart-card.baixo { height: 110px; }
+
+/* ---------- evolução ---------- */
+
+.stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat { padding: 13px 12px; }
+.stat b { margin-top: 5px; font-size: clamp(19px, 5.4vw, 26px); }
+
+.semanas-graf {
+  position: relative;
+  display: flex; align-items: flex-end; gap: 8px;
+  height: 112px; margin: 14px 16px 0;
+}
+.semanas-graf > div {
+  flex: 1; height: 100%;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  position: relative;
+}
+.semanas-graf > div i { display: block; width: 100%; min-height: 3px; border-radius: 4px; background: var(--fill-3); }
+.semanas-graf > div.bateu i { background: var(--accent); }
+/* o número mora dentro da barra, senão a da maior semana sairia do cartão */
+.semanas-graf > div b { position: absolute; bottom: 4px; font-size: 12.5px; font-weight: 590; color: var(--txt); }
+.semanas-graf > div.bateu b { color: var(--on-accent, #000); }
+.semanas-graf u { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--fill-forte); z-index: 1; }
+.semanas-graf u i { position: absolute; left: 0; bottom: 2px; font-style: normal; font-size: 11px; color: var(--txt-2); }
+.semanas-rot { display: flex; gap: 8px; margin: 7px 16px 8px; }
+.semanas-rot span { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: var(--txt-3); white-space: nowrap; }
+
+.recorde { font-size: 15px; font-weight: 510; color: var(--accent); white-space: nowrap; }
+
+@media (min-width: 900px) {
+  /* no computador o cartão do dia e os botões não viram faixas de um metro */
+  :root { --miolo: 820px; }
+  /* a barra de descanso acompanha a coluna do conteúdo, não a janela inteira */
+  .rest-bar {
+    left: calc(var(--lateral) + 16px + max(0px, (100% - var(--lateral) - var(--miolo)) / 2));
+    right: calc(16px + max(0px, (100% - var(--lateral) - var(--miolo)) / 2));
+  }
+  .folders { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 }

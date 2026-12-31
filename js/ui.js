@@ -13,40 +13,22 @@ const I = {
   check: '<svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg>',
   search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>',
   dots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>',
-  burger: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
-  flame: '<svg viewBox="0 0 24 24"><path d="M12 23a7 7 0 0 0 7-7c0-2-.8-3.7-2-5.2l-.5.9c-.3.5-1 .4-1.2-.1-.5-1.6-1.6-3.6-3.7-5.3-.4-.3-1-.1-1.1.4-.3 2-1 3.4-2.4 5C7.4 12.5 5 14.3 5 16a7 7 0 0 0 7 7zm0-3a2.7 2.7 0 0 1-2.7-2.7c0-1.2.7-2 1.6-2.9.4-.4.9-1 1.1-1.6.7.5 1.3 1.2 1.7 2 .5-.3.8-.8 1-1.4.7.8 1.1 1.7 1.1 2.6A3 3 0 0 1 12 20z"/></svg>',
   dumbbell: '<svg viewBox="0 0 24 24"><path d="M3.4 7.6h3v8.8h-3zM.6 9.8h2.2v4.4H.6zM17.6 7.6h3v8.8h-3zM21.2 9.8h2.2v4.4h-2.2zM6.6 10.4h10.8v3.2H6.6z"/></svg>',
-  home: '<svg viewBox="0 0 24 24"><path d="M12 3 2.5 11h2.7v9h5v-5.5h3.6V20h5v-9h2.7z"/></svg>',
-  cookie: '<svg viewBox="0 0 24 24"><path d="M21.9 11.6a4 4 0 0 1-5.4-5.5A10 10 0 1 0 21.9 11.6zM8.5 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm.5 6.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5.5-1a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>',
-  user: '<svg viewBox="0 0 24 24"><path d="M12 12.2a4.6 4.6 0 1 0 0-9.2 4.6 4.6 0 0 0 0 9.2zM3.5 21c0-4.4 3.8-7.4 8.5-7.4s8.5 3 8.5 7.4z"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 8h12l-1 13H7z"/></svg>',
   copy: '<svg viewBox="0 0 24 24"><path d="M8 2h10a2 2 0 0 1 2 2v12h-2V4H8zM4 6h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>',
   pencil: '<svg viewBox="0 0 24 24"><path d="M3 17.2 16.4 3.8l3.8 3.8L6.8 21H3zM17.8 2.4l1.4-1.4a1.4 1.4 0 0 1 2 0l1.8 1.8a1.4 1.4 0 0 1 0 2l-1.4 1.4z"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M7 4.5 19.5 12 7 19.5z"/></svg>',
-  pause: '<svg viewBox="0 0 24 24"><path d="M6.5 4h4v16h-4zM13.5 4h4v16h-4z"/></svg>',
-  stop: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>',
   text: '<svg viewBox="0 0 24 24"><path d="M4 4h16v3.2h-6.3V20h-3.4V7.2H4z"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.3l4.2 2.5-1 1.7L11 13.4V7z"/></svg>',
   repeat: '<svg viewBox="0 0 24 24"><path d="M6 7h11V4l5 4.5L17 13v-3H8v4H6zM18 17H7v3l-5-4.5L7 11v3h9v-4h2z"/></svg>',
   chart: '<svg viewBox="0 0 24 24"><path d="M4 19h16v2H2V3h2zM7.5 15.5 12 10l3 3 5-6 1.6 1.3-6.6 8-3-3-3.2 4z"/></svg>',
-  target: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm0 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
   download: '<svg viewBox="0 0 24 24"><path d="M11 3h2v9.2l3.6-3.6L18 10l-6 6-6-6 1.4-1.4L11 12.2zM4 19h16v2H4z"/></svg>',
   upload: '<svg viewBox="0 0 24 24"><path d="M12 3l6 6-1.4 1.4L13 6.8V16h-2V6.8L7.4 10.4 6 9zM4 19h16v2H4z"/></svg>',
   fechar: '<svg viewBox="0 0 24 24"><path d="M12 10.6 7.4 6 6 7.4l4.6 4.6L6 16.6 7.4 18l4.6-4.6 4.6 4.6 1.4-1.4-4.6-4.6L18 7.4 16.6 6z"/></svg>',
   arrastar: '<svg viewBox="0 0 24 24"><path d="M4 7.5h16v2H4zM4 14.5h16v2H4z"/></svg>',
-  info: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v2h-2zm0 4h2v7h-2z"/></svg>',
   /* Os furos destes dois saem de fill-rule="evenodd": subcaminho dentro de
      outro vira buraco, então o calendário ganha grade e a engrenagem ganha
      eixo sem precisar de uma segunda cor. */
-  calendario: '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6.6 1.8h2.2v1.7h6.4V1.8h2.2v1.7h1.8A1.8 1.8 0 0 1 21 5.3v14.9A1.8 1.8 0 0 1 19.2 22H4.8A1.8 1.8 0 0 1 3 20.2V5.3a1.8 1.8 0 0 1 1.8-1.8h1.8zM5.2 9.8v10h13.6v-10zm2.1 1.9h2.6v2.5H7.3zm4.6 0h2.6v2.5h-2.6zm-4.6 4.2h2.6v2.5H7.3zm4.6 0h2.6v2.5h-2.6z"/></svg>',
-  porquinho: '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M13 5.4c4 0 7.4 2.9 7.4 6.6 0 1.7-.7 3.2-1.9 4.4l-.3 2.5a1.1 1.1 0 0 1-1.1 1h-1.8a1.1 1.1 0 0 1-1.1-.9l-.1-.7c-.7.1-1.4.2-2.1.2s-1.4-.1-2.1-.2l-.1.7a1.1 1.1 0 0 1-1.1.9H7a1.1 1.1 0 0 1-1.1-1l-.3-2.4a7.4 7.4 0 0 1-1.8-2.9H2.9A1.4 1.4 0 0 1 1.5 12.2v-1.1A1.4 1.4 0 0 1 2.9 9.7h.9c.7-1.5 1.9-2.7 3.5-3.5L6.6 3.6c-.2-.7.6-1.2 1.2-.8l2.7 1.6c.8-.2 1.6-.3 2.5-.3zM9.2 10.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>',
-  cofre: '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4.2 3.6h12.4A2.4 2.4 0 0 1 19 6v1.2H6.1a.6.6 0 0 0 0 1.2H20.4A1.6 1.6 0 0 1 22 10v8.4a2.4 2.4 0 0 1-2.4 2.4H4.2A2.4 2.4 0 0 1 1.8 18.4V6a2.4 2.4 0 0 1 2.4-2.4zm12.6 9.2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/></svg>',
-  livro: '<svg viewBox="0 0 24 24"><path d="M11 6.6C9.4 5.2 7.1 4.4 4.6 4.4c-.8 0-1.6.1-2.3.2a1 1 0 0 0-.8 1v12.6a1 1 0 0 0 1.2 1c.6-.1 1.2-.2 1.9-.2 2.3 0 4.3.8 5.6 2a1 1 0 0 0 .8.3zm2 16.7a1 1 0 0 0 .8-.3c1.3-1.2 3.3-2 5.6-2 .7 0 1.3.1 1.9.2a1 1 0 0 0 1.2-1V5.6a1 1 0 0 0-.8-1c-.7-.1-1.5-.2-2.3-.2-2.5 0-4.8.8-6.4 2.2z" transform="translate(-.5 -1.3)"/></svg>',
-  engrenagem: '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10.4 1.8h3.2l.4 2.5c.7.2 1.3.5 1.9.8l2.1-1.4 2.3 2.3-1.4 2.1c.3.6.6 1.2.8 1.9l2.5.4v3.2l-2.5.4c-.2.7-.5 1.3-.8 1.9l1.4 2.1-2.3 2.3-2.1-1.4c-.6.3-1.2.6-1.9.8l-.4 2.5h-3.2l-.4-2.5c-.7-.2-1.3-.5-1.9-.8l-2.1 1.4-2.3-2.3 1.4-2.1c-.3-.6-.6-1.2-.8-1.9l-2.5-.4v-3.2l2.5-.4c.2-.7.5-1.3.8-1.9L3.7 6l2.3-2.3 2.1 1.4c.6-.3 1.2-.6 1.9-.8zM12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4z"/></svg>',
-  gota: '<svg viewBox="0 0 24 24"><path d="M12 2.2c4.3 4.8 6.6 8.2 6.6 11.4a6.6 6.6 0 0 1-13.2 0c0-3.2 2.3-6.6 6.6-11.4z"/></svg>',
-  carrinho: '<svg viewBox="0 0 24 24"><path d="M1.8 3h2.9a1.4 1.4 0 0 1 1.4 1.2l.2 1.4h14.3a1.4 1.4 0 0 1 1.4 1.7l-1.3 6.2a2.2 2.2 0 0 1-2.2 1.8H8.5a2.2 2.2 0 0 1-2.2-1.9L4.6 5.4a.4.4 0 0 0-.4-.4H1.8zM9 17.8a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM17.6 17.8a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>',
-  jogos: '<svg viewBox="0 0 24 24"><path d="M7.6 6.4h8.8a5.6 5.6 0 0 1 5.5 4.6l.9 4.9a2.8 2.8 0 0 1-5.2 1.9l-1.2-2.1H7.6l-1.2 2.1a2.8 2.8 0 0 1-5.2-1.9l.9-4.9a5.6 5.6 0 0 1 5.5-4.6zm-1.2 3v1.8H4.6v1.8h1.8v1.8h1.8v-1.8H10v-1.8H8.2V9.4zm9.5.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm2.6 2.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>',
-  grade: '<svg viewBox="0 0 24 24"><path d="M3.4 3.4h7v7h-7zM13.6 3.4h7v7h-7zM3.4 13.6h7v7h-7zM13.6 13.6h7v7h-7z"/></svg>',
 };
 
 /* Ícones de contorno, para a barra flutuante e o menu suspenso. Os cheios
@@ -55,21 +37,9 @@ const I = {
    fundo colorido o cheio ainda lê melhor. */
 const TRACO = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
 const O = {
-  casa: `<path d="M3.6 10.4 12 3.6l8.4 6.8"/><path d="M5.7 9v10a1.3 1.3 0 0 0 1.3 1.3h9.9a1.3 1.3 0 0 0 1.4-1.3V9"/>`,
-  tarefas: `<rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>`,
+  lua: `<path d="M19.6 14.4A8 8 0 0 1 9.6 4.4a8 8 0 1 0 10 10z"/>`,
   haltere: `<path d="M4.2 9.2v5.6M7.4 7.2v9.6M16.6 7.2v9.6M19.8 9.2v5.6M7.4 12h9.2"/>`,
-  gota: `<path d="M12 3.4c3.5 3.9 5.4 6.7 5.4 9.2a5.4 5.4 0 0 1-10.8 0c0-2.5 1.9-5.3 5.4-9.2z"/>`,
-  carrinho: `<path d="M2.4 3.6h2.3a1.2 1.2 0 0 1 1.2 1l1.6 9.2a2 2 0 0 0 2 1.7h9.3a2 2 0 0 0 2-1.6l1.2-5.7a1.2 1.2 0 0 0-1.2-1.4H6.3"/><circle cx="9.4" cy="19.4" r="1.7"/><circle cx="17.8" cy="19.4" r="1.7"/>`,
-  jogos: `<path d="M7.8 7.2h8.4a5 5 0 0 1 4.9 4.1l.8 4.4a2.4 2.4 0 0 1-4.5 1.6l-1.1-2H7.7l-1.1 2a2.4 2.4 0 0 1-4.5-1.6l.8-4.4a5 5 0 0 1 4.9-4.1z"/><path d="M7.3 10.4v3.2M5.7 12h3.2"/><path d="M15.7 11.2h.01M17.9 13.4h.01"/>`,
-  garfo: `<path d="M6.4 3.2v6.2a2 2 0 0 0 4 0V3.2M8.4 11.6v9.2M17.6 3.2c-1.5 1.4-2.2 3.2-2.2 5.4 0 1.6.6 2.7 1.6 3.2v9M17.6 3.2v6"/>`,
-  menu: `<path d="M4.2 7.2h15.6M4.2 12h15.6M4.2 16.8h15.6"/>`,
   fechar: `<path d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4"/>`,
-  sair: `<path d="M9.6 20.4H5.4a1.8 1.8 0 0 1-1.8-1.8V5.4a1.8 1.8 0 0 1 1.8-1.8h4.2"/><path d="M15.6 16.2l4.2-4.2-4.2-4.2M19.8 12H9.6"/>`,
-  calendario: `<rect x="3.6" y="5.4" width="16.8" height="15" rx="3.4"/><path d="M7.8 3.2v4M16.2 3.2v4M3.6 9.8h16.8"/>`,
-  porquinho: `<path d="M12.9 6.2c3.7 0 6.7 2.7 6.7 6 0 1.6-.7 3-1.8 4.1l-.3 2.3a.9.9 0 0 1-.9.8h-1.7a.9.9 0 0 1-.9-.7l-.2-.9"/><path d="M10.2 17.8l-.2.9a.9.9 0 0 1-.9.7H7.4a.9.9 0 0 1-.9-.8l-.3-2.3a6.6 6.6 0 0 1-1.7-2.7H3.1a1.2 1.2 0 0 1-1.2-1.2v-1a1.2 1.2 0 0 1 1.2-1.2h1c.7-1.4 1.9-2.6 3.4-3.3"/><path d="M8.3 6.4 7.4 3.7c-.1-.5.4-.9.9-.7l2.6 1.3"/><path d="M12.9 6.2c-.8 0-1.6.1-2.3.3"/><circle cx="9.5" cy="11.8" r="1"/>`,
-  cofre: `<path d="M3.6 8.2h14.6a2.2 2.2 0 0 1 2.2 2.2v7.4a2.4 2.4 0 0 1-2.4 2.4H6a2.4 2.4 0 0 1-2.4-2.4z"/><path d="M3.6 8.2V6.6A2.4 2.4 0 0 1 6 4.2h9.6"/><circle cx="16.6" cy="14.2" r="1.3"/>`,
-  livro: `<path d="M12 6.6C10.4 5.1 8.3 4.3 5.9 4.3c-.8 0-1.5.1-2.3.2v13.9c.8-.1 1.5-.2 2.3-.2 2.4 0 4.5.8 6.1 2.3"/><path d="M12 6.6c1.6-1.5 3.7-2.3 6.1-2.3.8 0 1.5.1 2.3.2v13.9c-.8-.1-1.5-.2-2.3-.2-2.4 0-4.5.8-6.1 2.3z"/>`,
-  cronometro: `<circle cx="12" cy="13.4" r="7.6"/><path d="M12 9.6v4l2.4 1.7M9.4 2.6h5.2"/>`,
   ajustes: `<path d="M4 7.6h7.4M16.6 7.6H20M4 16.4h3.4M12.6 16.4H20"/><circle cx="14" cy="7.6" r="2.6"/><circle cx="10" cy="16.4" r="2.6"/>`,
   alvo: `<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/>`,
   grafico: `<path d="M4 20V4M4 20h16"/><path d="M7.6 15.6l3.6-4.4 2.8 2.6 4.4-5.6"/>`,
@@ -77,10 +47,8 @@ const O = {
   lapis: `<path d="M4 20l.9-3.9L15.6 5.4a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L8.9 20.1z"/>`,
   check: `<path d="M4.8 12.4l4.6 4.6L19.2 7"/>`,
   painel: `<rect x="3.4" y="4.6" width="17.2" height="14.8" rx="3"/><path d="M9.6 4.6v14.8"/>`,
-  grade: `<rect x="3.6" y="3.6" width="7" height="7" rx="2"/><rect x="13.4" y="3.6" width="7" height="7" rx="2"/><rect x="3.6" y="13.4" width="7" height="7" rx="2"/><rect x="13.4" y="13.4" width="7" height="7" rx="2"/>`,
   sol: `<circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M4.4 4.4l1.7 1.7M17.9 17.9l1.7 1.7M2.6 12h2.4M19 12h2.4M4.4 19.6l1.7-1.7M17.9 6.1l1.7-1.7"/>`,
   repetir: `<path d="M4.6 11.4a7.4 7.4 0 0 1 12.6-5.2l2.2 2.2"/><path d="M19.4 4.4v4.2h-4.2"/><path d="M19.4 12.6a7.4 7.4 0 0 1-12.6 5.2l-2.2-2.2"/><path d="M4.6 19.6v-4.2h4.2"/>`,
-  caderno: `<path d="M7.4 3.6h10.2a1.8 1.8 0 0 1 1.8 1.8v13.2a1.8 1.8 0 0 1-1.8 1.8H7.4"/><path d="M7.4 3.6a2.6 2.6 0 0 0-2.6 2.6v11.6a2.6 2.6 0 0 0 2.6 2.6"/><path d="M10.4 8.4h5.6M10.4 12h5.6M10.4 15.6h3.4"/>`,
 };
 const iconO = (k) => (O[k] ? `<svg viewBox="0 0 24 24" ${TRACO}>${O[k]}</svg>` : '');
 
@@ -224,8 +192,6 @@ function accentPainel(quando) {
   return contextAccent();
 }
 
-/* Azul da água: não é treino, então não segue a cor de nenhum. */
-
 /* ---------- helpers DOM ---------- */
 
 function h(html) {
@@ -291,81 +257,6 @@ function fmtDataLonga(ts) {
   const txt = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'short' });
   return txt.charAt(0).toUpperCase() + txt.slice(1);
 }
-
-/* Real com centavos só quando existem: numa lista de metas "R$ 1.240" lê
-   melhor que "R$ 1.240,00", e o centavo aparece quando faz falta. */
-function fmtBRL(v) {
-  const n = Number(v) || 0;
-  const casas = Math.abs(n % 1) > 0.004 ? 2 : 0;
-  return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
-}
-
-/* 45 -> "45 min"; 90 -> "1h30"; 120 -> "2h" */
-/* Gráfico de área com curva suave, na cor do contexto.
-
-   Ligar sete pontos com retas transforma qualquer semana num serrote: o
-   desenho passa a chamar atenção para os bicos em vez do movimento. A curva
-   com tangente horizontal em cada ponto mostra a mesma informação e deixa
-   passar o que interessa — subiu, caiu, ficou parado.
-
-   O traço usa `non-scaling-stroke` porque o SVG é esticado na largura: sem
-   isso a linha engrossaria junto e ficaria borrada. */
-
-let GRAF_N = 0;
-
-function graficoArea(valores, opts) {
-  const o = opts || {};
-  const alt = o.altura || 96;
-  const L = 300;
-  const n = valores.length;
-  const teto = Math.max(1, ...valores.map((v) => Number(v) || 0));
-  const topo = 8;
-  const base = alt - 6;
-  const px = (i) => (n < 2 ? L / 2 : (i * L) / (n - 1));
-  const py = (v) => base - ((Number(v) || 0) / teto) * (base - topo);
-
-  let d = 'M' + px(0).toFixed(1) + ' ' + py(valores[0]).toFixed(1);
-  for (let i = 1; i < n; i++) {
-    const x0 = px(i - 1);
-    const x1 = px(i);
-    const dx = (x1 - x0) * 0.42;
-    d += ' C' + (x0 + dx).toFixed(1) + ' ' + py(valores[i - 1]).toFixed(1)
-      + ' ' + (x1 - dx).toFixed(1) + ' ' + py(valores[i]).toFixed(1)
-      + ' ' + x1.toFixed(1) + ' ' + py(valores[i]).toFixed(1);
-  }
-  const area = d + ' L' + px(n - 1).toFixed(1) + ' ' + alt + ' L' + px(0).toFixed(1) + ' ' + alt + ' Z';
-
-  const id = 'g' + (++GRAF_N);
-  return `<svg class="graf" viewBox="0 0 ${L} ${alt}" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="var(--accent)" stop-opacity=".38"/>
-      <stop offset="1" stop-color="var(--accent)" stop-opacity="0"/>
-    </linearGradient></defs>
-    <path d="${area}" fill="url(#${id})"/>
-    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-  </svg>`;
-}
-
-function fmtMin(min) {
-  const m = Math.max(0, Math.round(Number(min) || 0));
-  if (m < 60) return m + ' min';
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  return r ? h + 'h' + pad2(r) : h + 'h';
-}
-
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const MESES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-
-/* "Setembro de 2026": maiuscula so na primeira letra. Deixar isso para o CSS
-   com text-transform: capitalize maiusculiza o "de" junto. */
-const fmtMesAno = (ts) => {
-  const d = new Date(ts);
-  const m = MESES[d.getMonth()];
-  return m.charAt(0).toUpperCase() + m.slice(1) + ' de ' + d.getFullYear();
-};
 
 function fmtWeight(v) {
   const n = Number(v) || 0;
@@ -507,15 +398,6 @@ function popToRoot() {
   currentScreen().refresh();
 }
 
-/* Volta até a tela de um nome, ou até a raiz se ela não estiver mais na pilha.
-   Quem terminou um treino quer cair de volta na Academia, não no Início. */
-function voltarPara(nome) {
-  while (stack.length > 1 && currentScreen().name !== nome) {
-    stack.pop().el.remove();
-  }
-  currentScreen().refresh();
-}
-
 function replaceRoot(builder, name) {
   while (stack.length) { stack.pop().el.remove(); }
   pushScreen(builder, { name });
@@ -548,57 +430,6 @@ function secao(sobrancelha, titulo) {
   </div>`;
 }
 
-/* Igual ao `secao`, com uma linha de apoio embaixo — o desenho novo usa as
-   três em sequência: sobrancelha, título e uma frase curta explicando. */
-function secaoSub(sobrancelha, titulo, sub) {
-  return `<div class="sec">
-    <div class="eyebrow">${esc(sobrancelha)}</div>
-    <h2>${esc(titulo)}</h2>
-    ${sub ? `<div class="sub">${esc(sub)}</div>` : ''}
-  </div>`;
-}
-
-/* Bloco de cadastro na própria tela: rótulo em maiúsculas, campos com etiqueta
-   em cima e o botão no fim da linha. É a mesma peça em todas as telas, e é o
-   que permite acrescentar uma coisa sem abrir folha nenhuma.
-
-   O editor completo — cor, capa, observação — continua no toque sobre o item.
-   Aqui ficam só os campos sem os quais o item não existe. */
-function formBloco(rotulo, campos, rotuloBotao, aoEnviar) {
-  const box = h(`<div class="bloco">
-    <div class="bloco-rot">${esc(rotulo)}</div>
-    <div class="form-linhas">
-      ${campos.map((c) => `<label class="campo${c.cresce ? ' cresce' : ''}${c.curto ? ' curto' : ''}">${esc(c.label)}
-        <input class="text-input" data-c="${c.id}" type="${c.tipo || 'text'}"
-          ${c.modo ? `inputmode="${c.modo}"` : ''} ${c.passo ? `step="${c.passo}"` : ''}
-          placeholder="${esc(c.placeholder || '')}" value="${esc(c.valor == null ? '' : c.valor)}"/>
-      </label>`).join('')}
-      <button class="pill-btn sm form-acao" data-act="ok">${esc(rotuloBotao)}</button>
-    </div>
-  </div>`);
-
-  const ler = () => {
-    const v = {};
-    campos.forEach((c) => { v[c.id] = box.querySelector(`[data-c="${c.id}"]`).value; });
-    return v;
-  };
-  const enviar = () => {
-    const v = ler();
-    /* Só limpa o que o chamador aceitou: recusando, o que foi digitado fica
-       na tela para ser corrigido em vez de sumir. */
-    if (aoEnviar(v) === false) return;
-    campos.forEach((c) => {
-      if (c.mantem) return;
-      box.querySelector(`[data-c="${c.id}"]`).value = c.valor == null ? '' : c.valor;
-    });
-  };
-
-  acts(box, { ok: enviar });
-  /* Enter em qualquer campo faz o mesmo que o botão. */
-  on(box, 'input', 'keydown', (ev) => { if (ev.key === 'Enter') enviar(); });
-  return box;
-}
-
 /* Cartão-herói: o número que importa naquela tela, pintado com a cor do item
    que o gerou — é a mesma regra de sempre, agora ocupando o topo. Os anéis do
    canto são decoração desenhada com a própria cor do texto, então acompanham
@@ -620,6 +451,7 @@ function heroi(dados) {
     <div class="hero-base">
       <div class="hero-num">${d.numero || ''}</div>
       ${d.nota ? `<div class="hero-nota">${esc(d.nota)}</div>` : ''}
+      ${d.acao ? `<button class="hero-acao">${d.acaoIcone === '' ? '' : icon('play')}<span>${esc(d.acao)}</span></button>` : ''}
     </div>
   </div>`;
 }
@@ -683,50 +515,6 @@ function menuSuspenso(itens, opts) {
   }
   fundo.addEventListener('click', (e) => { if (e.target === fundo) fechar(); });
   return { fundo, pop, fechar };
-}
-
-/* Campo de cor: mostra a escolhida e abre o menu suspenso. Substitui a grade
-   de doze bolinhas, que ocupava duas fileiras e ainda deixava a folha rolando. */
-/* A cor de um item novo é a cor do app, que não está na paleta das doze. Ela
-   entra na lista com o próprio nome em vez de aparecer como "Cor própria" — o
-   que faria o padrão parecer uma exceção. */
-function campoCor(cor, aoEscolher) {
-  const campo = h(`<button class="campo-cor">
-    <i class="dot" style="background:${cor || corMarca()}"></i>
-    <span class="lab">${esc(nomeDaCor(cor))}</span>
-    ${icon('caret')}
-  </button>`);
-  campo.addEventListener('click', () => {
-    /* A cor do app abre a lista, e ela guarda vazio e não o hexadecimal: assim
-       o item continua acompanhando o esquema em vez de congelar no tom de hoje.
-       Deixá-la no fim como "Cor própria" faria o padrão parecer exceção. */
-    const cores = [{ hex: '', nome: 'Cor do app' }]
-      .concat(COLORS.filter((c) => c.hex !== corMarca()));
-    /* uma cor que saiu da paleta continua na lista, senão o item pareceria sem
-       cor escolhida e trocaria de cor no primeiro toque */
-    if (!cores.some((c) => c.hex === cor)) cores.push({ hex: cor, nome: 'Cor própria' });
-    menuSuspenso(cores.map((c) => ({
-      label: c.nome, cor: c.hex || corMarca(),
-      on: (c.hex || '') === (cor === corMarca() ? '' : (cor || '')),
-      onClick: () => {
-        campo.querySelector('.dot').style.background = c.hex || corMarca();
-        campo.querySelector('.lab').textContent = c.nome;
-        aoEscolher(c.hex);
-      },
-    })), { ancora: campo });
-  });
-  return campo;
-}
-
-/* Fileira de cores para escolher. Uma cor que não esteja mais na paleta — de um
-   item criado antes de ela mudar — entra no fim em vez de sumir: sem isso o
-   item pareceria não ter cor escolhida e trocaria de cor no primeiro toque. */
-function paletaHTML(cor) {
-  const cores = COLORS.map((c) => c.hex);
-  if (cor && cores.indexOf(cor) < 0) cores.push(cor);
-  return '<div class="swatches">' + cores.map((hex) =>
-    `<button class="swatch-btn${hex === cor ? ' on' : ''}" data-cor="${hex}"><i style="background:${hex}"></i></button>`
-  ).join('') + '</div>';
 }
 
 /* ---------- overlays ---------- */

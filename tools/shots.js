@@ -11,9 +11,11 @@ const BASE = (process.env.GYM_URL || 'http://127.0.0.1:8099').replace(/\/$/, '')
 const PORT = 9333;
 
 const CHROME = [
+  process.env.CHROME,
+  '/opt/pw-browsers/chromium',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-].find((p) => fs.existsSync(p));
+].find((p) => p && fs.existsSync(p));
 
 /* O CacheStorage do Chrome acrescenta ~100 caracteres ao caminho do perfil.
    Num diretório fundo o Windows estoura o limite de 260 e TODA escrita em
@@ -27,7 +29,7 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
 
   const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
     '--no-first-run', '--no-default-browser-check',
     '--user-data-dir=' + PROFILE,
     '--remote-debugging-port=' + PORT,
@@ -110,7 +112,7 @@ async function main() {
   console.log('telas:');
   await shot('01-treinos');
 
-  await evaluate('openWorkoutsSheet()');
+  await evaluate("irParaAba('treinos')");
   await shot('02-pastas');
 
   await evaluate("openWorkout(S.workouts[2].id, 'view')");
@@ -141,7 +143,7 @@ async function main() {
 
   await evaluate("document.querySelector('.backdrop').remove(); popScreen();");
   await sleep(400);
-  await evaluate("TAB='inicio'; popToRoot(); currentScreen().refresh();");
+  await evaluate("irParaAba('evolucao');");
   await shot('10-resumo');
 
   await evaluate("openSessionDetail(S.sessions[2].id)");
