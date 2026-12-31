@@ -355,9 +355,18 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   overflow: hidden;
 }
 .thumb svg { width: 30px; height: 30px; fill: var(--accent); }
-.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb.round { border-radius: 13px; width: 44px; height: 44px; flex-basis: 44px; }
 .thumb.round svg { width: 22px; height: 22px; }
+
+/* o bonequinho ocupa o quadro inteiro, em qualquer tamanho de miniatura */
+.thumb .boneco, .thumb.round .boneco {
+  width: 100%; height: 100%; padding: 2px;
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.boneco .ap { stroke: var(--aparelho); stroke-width: 2.6; }
+.boneco .ap .pt { fill: var(--aparelho); stroke: none; }
+.boneco .cp { stroke: var(--txt); stroke-width: 4.4; }
+.boneco .cp circle { fill: var(--txt); stroke: none; }
 
 .exrow-name { flex: 1; min-width: 0; }
 .exrow-name b { display: block; font-size: 19px; font-weight: 510; letter-spacing: -0.21px; }

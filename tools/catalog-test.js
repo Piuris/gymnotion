@@ -1,6 +1,6 @@
-/* Testa o catálogo consolidado (movimento + variação de equipamento), a foto
-   que acompanha o aparelho, a migração dos dados antigos e a cor do app fora do
-   treino.  Uso: node tools/catalog-test.js [saida]   (GYM_URL opcional) */
+/* Testa o catálogo consolidado (movimento + variação de equipamento), os
+   bonequinhos, a migração dos dados antigos e o neutro fora do treino.
+   Uso: node tools/catalog-test.js [saida]   (GYM_URL opcional) */
 
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -116,22 +116,30 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ck(await ev("EQUIPAMENTOS.indexOf('Sem equipamento') === -1 && EQUIPAMENTOS.indexOf('Peso corporal') >= 0"),
     '"Sem equipamento" virou "Peso corporal"');
 
-  console.log('\nfoto acompanha o aparelho:');
-  ck(await ev("fotoDe('ex_supino_reto', 'Barra') === 'supino_reto'"), 'barra usa a foto padrão');
-  ck(await ev("fotoDe('ex_supino_reto', 'Halteres') === 'supino_reto__halteres'"), 'halteres tem foto própria');
-  ck(await ev("fotoDe('ex_supino_reto', 'M\\u00e1quina') === 'supino_reto__maquina'"), 'máquina tem foto própria');
-  ck(await ev("fotoDe('ex_agachamento_hack', 'M\\u00e1quina') === 'agachamento_hack'"),
-    'sem variação, cai na foto do movimento');
-  ck(await ev("fotoDe('ex_burpee', 'Peso corporal') === null"), 'sem foto alguma, devolve null');
-  ck(await ev("exThumb('ex_supino_reto', 'Peito', 'M\\u00e1quina').includes('supino_reto__maquina.webp')"),
-    'a miniatura aponta para a variação');
-
-  console.log('\ncorreções de imagem:');
-  ck(await ev("!!findExercise('ex_abdominal_maquina')"), 'existe um Abdominal Máquina separado');
-  ck(await ev("fotoDe('ex_abdominal_maquina', 'M\\u00e1quina') === 'abdominal_maquina'"),
-    'com foto própria, não a do cabo');
-  ck(await ev("fotoDe('ex_abdominal_na_polia', 'Cabo') === 'abdominal_na_polia'"),
-    'o da polia é outro exercício, com outra foto');
+  console.log('\nbonequinhos:');
+  const semDesenho = await ev("EXERCISES.map(function (e) { return e.id.slice(3); }).filter(function (k) { return !BONECOS[k]; }).join(', ')");
+  ck(semDesenho === '', 'todo exercício do catálogo tem desenho' + (semDesenho ? ': faltam ' + semDesenho : ''));
+  const sobrando = await ev("Object.keys(BONECOS).filter(function (k) { return !findExercise('ex_' + k); }).join(', ')");
+  ck(sobrando === '', 'e não há desenho sem exercício' + (sobrando ? ': ' + sobrando : ''));
+  const vazados = await ev(`(function () {
+    var caixa = document.createElement('div');
+    document.body.appendChild(caixa);
+    var fora = Object.keys(BONECOS).filter(function (k) {
+      caixa.innerHTML = bonecoSvg(k);
+      var svg = caixa.firstChild, v = svg.viewBox.baseVal;
+      return Array.from(svg.querySelectorAll('g')).some(function (g) {
+        var b = g.getBBox();
+        return b.x < v.x || b.y < v.y || b.x + b.width > v.x + 64 || b.y + b.height > v.y + 64;
+      });
+    });
+    caixa.remove();
+    return fora.join(', ');
+  })()`);
+  ck(vazados === '', 'nenhum desenho passa da borda do quadro' + (vazados ? ': ' + vazados : ''));
+  ck(await ev("!!findExercise('ex_abdominal_maquina') && bonecoSvg('abdominal_maquina') !== bonecoSvg('abdominal_na_polia')"),
+    'Abdominal Máquina e Abdominal na Polia são exercícios separados, com desenhos diferentes');
+  ck(await ev("exThumb('ex_supino_reto', 'Peito').includes('boneco') && !exThumb('my_1', 'Peito').includes('boneco')"),
+    'exercício criado por você fica com o ícone do grupo muscular');
 
   console.log('\nbiblioteca:');
   await ev("var w = newWorkout(); openLibrary(w.id, function () {});"); await sleep(900);
@@ -146,20 +154,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       if (t && t.textContent.trim() === 'Supino Reto') alvo = l;
     });
     if (!alvo) return 'linha nao encontrada';
-    var antes = alvo.querySelector('img').getAttribute('src');
     var sel = alvo.querySelector('select[data-f=equip]');
     sel.value = 'Halteres';
     sel.dispatchEvent(new Event('change'));
-    var depois = alvo.querySelector('img').getAttribute('src');
-    return antes + ' -> ' + depois;
+    return alvo.querySelector('.opt label').textContent + '/' + !!alvo.querySelector('.boneco');
   })()`);
-  ck(String(troca).includes('supino_reto.webp -> img/supino_reto__halteres.webp'),
-    'trocar o aparelho troca a foto na hora (' + troca + ')');
+  ck(troca === 'Halteres/true', 'trocar o aparelho muda o rótulo e mantém o desenho (' + troca + ')');
   const chipLib = await ev("getComputedStyle(currentScreen().el.querySelector('.chip.on')).color");
   const emRGB = "(function () { var c = corMarca().replace('#', ''); return 'rgb(' + parseInt(c.slice(0,2),16) + ', ' + parseInt(c.slice(2,4),16) + ', ' + parseInt(c.slice(4,6),16) + ')'; })()";
   ck(chipLib === await ev(emRGB),
     'a biblioteca e catalogo: leva a cor do app, nao a de treino nenhum (veio ' + chipLib + ')');
-  await shot('cat2-troca-foto');
+  await shot('cat2-troca-aparelho');
   await ev('popScreen();'); await sleep(400);
 
   console.log('\nmigração dos dados antigos:');
@@ -204,6 +209,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const dentro = await ev("getComputedStyle(currentScreen().el.querySelector('.pill-btn')).backgroundColor");
   ck(dentro === 'rgb(160, 32, 240)', 'dentro do treino volta a cor do treino (veio ' + dentro + ')');
   await shot('cat4-dentro-do-treino');
+  const cores = await ev(`(function () {
+    var b = currentScreen().el.querySelector('.boneco');
+    return getComputedStyle(b.querySelector('.ap')).stroke + '|' + getComputedStyle(b.querySelector('.cp')).stroke;
+  })()`);
+  ck(cores === 'rgb(160, 32, 240)|rgb(255, 255, 255)', 'o aparelho do bonequinho sai na cor do treino e o corpo em branco (' + cores + ')');
   await ev('popScreen();'); await sleep(400);
 
   await ev("S.settings.tema = 'claro'; aplicarTema('claro'); popToRoot(); irParaAba('hoje');");

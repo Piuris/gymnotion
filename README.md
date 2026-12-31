@@ -306,8 +306,7 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [index.html](index.html) | Casca do app e metatags do modo standalone do iOS |
 | [css/style.css](css/style.css) | Todo o visual: temas, acento dinâmico, celular e computador |
 | [js/exercises.js](js/exercises.js) | 110 movimentos em pt-BR, cada um com suas variações de aparelho |
-| [js/exercise-images.js](js/exercise-images.js) | GERADO: quais exercícios têm foto |
-| [img/](img/) | 173 fotos, 192×192 WebP (~940 KB) — uma por variação de aparelho |
+| [js/bonecos.js](js/bonecos.js) | Os bonequinhos: um desenho por movimento |
 | [js/store.js](js/store.js) | Estado, persistência, sessões, estatísticas, meta e plano da semana |
 | [js/cloud.js](js/cloud.js) | Backup na nuvem pela API REST do Firebase |
 | [js/firebase-config.js](js/firebase-config.js) | Suas chaves do Firebase (vazio = nuvem desligada) |
@@ -316,8 +315,6 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [sw.js](sw.js) | Cache offline (rede primeiro, cache como reserva) |
 | [firebase.json](firebase.json) / [firestore.rules](firestore.rules) | Hospedagem e regras de segurança |
 | [tools/make-icons.js](tools/make-icons.js) | Recorta `icons/icone.jpeg` e gera os ícones do app |
-| [tools/image-map.json](tools/image-map.json) | Liga cada exercício pt-BR ao nome no banco de fotos |
-| [tools/fetch-images.js](tools/fetch-images.js) | Baixa, corta e converte as fotos para WebP |
 | [tools/seed.js](tools/seed.js) | Cria `__seed.html` com dados de demonstração |
 | [tools/shots.js](tools/shots.js) | Percorre as telas no Chrome headless e salva PNGs |
 | [tools/foco-test.js](tools/foco-test.js) | Testa as quatro abas, os dados antigos preservados e o caminho até a série |
@@ -327,7 +324,7 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [tools/cloud-test.js](tools/cloud-test.js) | Testa o backup na nuvem contra um servidor falso, sem tocar num projeto real |
 | [tools/theme-test.js](tools/theme-test.js) | Testa a tela de login e os temas, e fotografa todos |
 | [tools/gym-test.js](tools/gym-test.js) | Testa tela acesa, substituir exercício, reordenar e as análises |
-| [tools/catalog-test.js](tools/catalog-test.js) | Testa o catálogo, a foto por aparelho, a migração e a cor neutra |
+| [tools/catalog-test.js](tools/catalog-test.js) | Testa o catálogo, os bonequinhos, a migração e a cor neutra |
 | [tools/logging-test.js](tools/logging-test.js) | Testa limpar a busca e o início automático do treino ao anotar |
 | [tools/habits-test.js](tools/habits-test.js) | Testa a cápsula de abas, o descanso automático e a meta da semana |
 | [tools/dias-test.js](tools/dias-test.js) | Testa a navegação por dia, o descanso automático e a cor dos painéis |
@@ -342,13 +339,8 @@ Nenhuma dependência, nenhum build. Editar um arquivo e recarregar já basta.
 
 Cada entrada é um **movimento**, não uma combinação de movimento e aparelho.
 "Supino Reto" é um só; barra, halteres, máquina e Smith são variações que o
-usuário escolhe no seletor — e **a foto acompanha a escolha**. São 110
+usuário escolhe no seletor. São 110
 movimentos e mais de 230 combinações, contra 124 entradas achatadas antes.
-
-A foto é procurada em três níveis: `img/<movimento>__<aparelho>.webp`, depois
-`img/<movimento>.webp`, e por fim o ícone do grupo muscular. Assim uma variação
-sem foto própria mostra a do movimento em vez de nada — ou, pior, a de outro
-exercício.
 
 Dados de versões anteriores são migrados na abertura (`migrarParaV2` em
 [js/store.js](js/store.js)): os `exId` antigos como `ex_supino_reto_com_halteres`
@@ -375,59 +367,23 @@ O seletor (`pickColor()`) é um menu com o nome de cada cor. Uma cor que saiu da
 paleta aparece como *Cor própria*, no fim da lista e já marcada — sem isso o
 treino pareceria não ter cor escolhida.
 
-## As fotos dos exercícios
+## Os bonequinhos
 
-Cada exercício mostra uma foto da execução, na biblioteca, na lista do treino e
-no topo da tela de séries. São **122 dos 124 exercícios** (faltam *Hollow Hold* e
-*Burpee*, que caem no ícone do grupo muscular).
+Cada um dos 110 movimentos tem um boneco de palito fazendo o exercício, em
+[js/bonecos.js](js/bonecos.js). São desenhos próprios, escritos à mão como
+coordenadas numa grade de 64 × 64; o arquivo inteiro pesa menos que três das
+fotos que ele substituiu, e funciona offline sem baixar nada.
 
-As fotos vêm do [free-exercise-db](https://github.com/yuhonas/free-exercise-db),
-que está sob **Unlicense** — domínio público, sem exigência de crédito. Ainda
-assim fica aqui o crédito, porque é justo. O `tools/fetch-images.js` baixa o
-original, corta no quadrado central, reduz para 192×192 e grava em WebP: dá
-cerca de **5,4 KB por foto, 660 KB no total**. Nada é buscado em servidor de
-terceiros em tempo de uso — tudo mora no repositório e funciona offline.
+**O corpo sai na cor do texto e o aparelho na cor do treino.** Fora de um treino,
+onde o acento é neutro, o aparelho fica cinza para não se confundir com o corpo.
 
-O casamento entre o nome em português e o nome em inglês do banco está em
-[tools/image-map.json](tools/image-map.json), feito à mão e conferido contra os
-873 nomes reais do catálogo. Para trocar a foto de um exercício, mude o nome
-inglês nesse arquivo e rode `node tools/fetch-images.js` de novo.
+É um desenho por movimento, não por aparelho: supino com halteres e com barra
+mostram a mesma figura, e o aparelho está escrito ao lado. Exercícios criados
+por você não têm desenho e usam o ícone do grupo muscular.
 
-### Por que foto, e não desenho anatômico
-
-O traço que a maioria dos apps de treino usa — figura cinza com o músculo em
-vermelho — vem da [Gym visual](https://gymvisual.com), que é **comercial**. A
-licença deles permite usar em app, mas proíbe redistribuir: um repositório
-público com os arquivos soltos já conta como redistribuição. Para adotar esse
-estilo é preciso comprar o pacote **e** tirar o projeto do GitHub Pages, que no
-plano grátis exige repo público. Existe um repositório que redistribui essas
-imagens com permissão do titular, mas ele avisa em letras claras que *"cloning
-this repo is not a license"* — não serve.
-
-Os conjuntos abertos foram medidos contra esta lista de 124 exercícios:
-
-| Fonte | Estilo | Cobertura | Licença |
-| --- | --- | --- | --- |
-| [free-exercise-db](https://github.com/yuhonas/free-exercise-db) | foto de academia | **122/124** | Unlicense (domínio público) |
-| [RepDB](https://github.com/sergei-argutin/exercise-dataset) grátis | desenho chapado, fundo azul | 74/124 | uso comercial com atribuição |
-| [Everkinetic](https://github.com/everkinetic/data) | linha preta, sem o vermelho | 62/124 | CC-BY-SA 4.0 |
-| [wger](https://wger.de) | linha preta | 23/124 | CC-BY-SA |
-
-Nenhum conjunto aberto tem o estilo desejado *e* cobre a lista. Usar desenho em
-metade dos exercícios e foto na outra metade fica pior do que só foto, então a
-escolha foi o único conjunto que cobre tudo com um estilo só.
-
-Nota sobre CC-BY-SA: o *share-alike* recai sobre as imagens e suas modificações,
-não sobre o código do app — licença de imagem não contamina o código. Isso não
-foi o que barrou o Everkinetic aqui; foi a cobertura de metade da lista.
-
-### Trocar por outro conjunto
-
-A estrutura não depende da fonte. Cada exercício procura `img/<slug>.webp`, onde
-o slug é o id sem o prefixo `ex_` (veja `exThumb` em [js/ui.js](js/ui.js)). Para
-usar imagens compradas, basta gravar os arquivos com esses nomes em `img/` e
-listar os slugs em `js/exercise-images.js`. Quem não tiver arquivo cai no ícone
-do grupo muscular, sem quebrar nada.
+Para mudar um desenho, edite a linha dele: posição da cabeça, linhas do corpo,
+aparelho e, se precisar, o deslocamento que centraliza. O `catalog-test` falha se
+algum exercício ficar sem desenho ou se um deles passar da borda do quadro.
 
 ## O que dá para fazer
 
@@ -471,7 +427,7 @@ do grupo muscular, sem quebrar nada.
 - Exportar e importar backup em `.json` (*Ajustes*).
 - Guardar uma cópia na nuvem e restaurá-la em outro aparelho, se o Firebase
   estiver configurado.
-- Ver a foto da execução de cada exercício.
+- Reconhecer cada exercício pelo bonequinho fazendo o movimento.
 
 O **peso corporal** (*Ajustes*) serve só para escalar a estimativa de calorias
 em `sessionStats` — nada mais depende dele. A conta equivale a cerca de 3,8 METs,
@@ -483,7 +439,6 @@ método MET depende de peso, tempo e intensidade.
 
 ```bash
 node tools/make-icons.js                 # regerar ícones (suba o ?v= depois)
-node tools/fetch-images.js               # rebaixar e reconverter as fotos
 node tools/seed.js                       # gerar dados de teste em __seed.html
 python -m http.server 8099 &             # servidor local
 node tools/shots.js ./__shots            # capturar as telas e checar erros
@@ -494,7 +449,7 @@ node tools/features-test.js ./__shots    # recursos avançados, com verificaçõ
 node tools/cloud-test.js ./__shots       # backup na nuvem, com Firebase simulado
 node tools/theme-test.js ./__shots       # login e temas, com fotos de cada tema
 node tools/gym-test.js ./__shots         # trio da academia e análises
-node tools/catalog-test.js ./__shots     # catálogo, fotos por aparelho e migração
+node tools/catalog-test.js ./__shots     # catálogo, bonequinhos e migração
 node tools/logging-test.js ./__shots     # busca e início automático
 node tools/habits-test.js ./__shots      # abas, descanso e meta da semana
 node tools/dias-test.js ./__shots        # navegação por dia e cores
@@ -731,5 +686,5 @@ o iPhone continuar exibindo o ícone antigo ao adicionar à tela de início.
   depois abrir pelo ícone mostra dados diferentes — use sempre pelo ícone.
 - As calorias são estimativa grosseira (tempo de treino ajustado pelo peso
   corporal, mais uma parcela do volume levantado), não medição.
-- As fotos são genéricas: mostram o movimento, não necessariamente o aparelho da
-  sua academia.
+- Os bonequinhos são genéricos: mostram o movimento, não o aparelho da sua
+  academia.

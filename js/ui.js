@@ -56,25 +56,12 @@ const icon = (k) => I[k] || '';
 
 /* ---------- miniatura do exercício ---------- */
 
-/* Foto do exercício quando existe (img/<slug>.webp), senão o ícone do grupo
-   muscular. O slug é o id do exercício sem o prefixo "ex_"; exercícios criados
-   por você (prefixo "my_") não têm foto e caem no ícone. */
-/* Procura a foto da variação escolhida (movimento__equipamento); sem ela, cai
-   na foto do movimento; sem nenhuma, no ícone do grupo muscular. */
-function fotoDe(exId, equip) {
-  if (typeof EX_IMG === 'undefined') return null;
+/* O bonequinho do movimento (js/bonecos.js), ou o ícone do grupo muscular para
+   exercícios criados por você (prefixo "my_"), que não têm desenho. */
+function exThumb(exId, grupo, classe) {
   const slug = String(exId || '').replace(/^ex_/, '');
-  if (equip) {
-    const variante = slug + '__' + slugify(equip);
-    if (EX_IMG.has(variante)) return variante;
-  }
-  return EX_IMG.has(slug) ? slug : null;
-}
-
-function exThumb(exId, grupo, equip, classe) {
-  const foto = fotoDe(exId, equip);
-  const dentro = foto
-    ? `<img src="img/${foto}.webp" alt="" loading="lazy" decoding="async"/>`
+  const dentro = Object.prototype.hasOwnProperty.call(BONECOS, slug)
+    ? bonecoSvg(slug)
     : svgFill(ICONS[grupoIcon(grupo)] || ICONS.halter);
   return `<div class="thumb${classe ? ' ' + classe : ''}">${dentro}</div>`;
 }
@@ -99,6 +86,9 @@ function setAccent(hex, target) {
   const el = target || document.documentElement;
   const [r, g, b] = hexToRgb(hex || '#FF5A1E');
   el.style.setProperty('--accent', hex);
+  /* fora do treino o acento é o próprio branco do corpo: o aparelho do
+     bonequinho vai para o cinza, senão os dois virariam uma mancha só */
+  el.style.setProperty('--aparelho', hex === corMarca() ? 'var(--txt-3)' : hex);
   el.style.setProperty('--accent-r', r);
   el.style.setProperty('--accent-g', g);
   el.style.setProperty('--accent-b', b);
