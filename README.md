@@ -312,7 +312,7 @@ deixam cada conta ler e escrever o próprio documento. Pode versionar sem medo.
 | [js/firebase-config.js](js/firebase-config.js) | Suas chaves do Firebase (vazio = nuvem desligada) |
 | [js/ui.js](js/ui.js) | Ícones, navegação em pilha, gráficos, folhas modais, menu suspenso e as peças visuais |
 | [js/app.js](js/app.js) | As quatro abas, a sessão de treino, o exercício, a biblioteca e a conta |
-| [sw.js](sw.js) | Cache offline (rede primeiro, cache como reserva) |
+| [sw.js](sw.js) | Cache offline (rede primeiro, cache como reserva). Ao publicar, suba `VERSAO` e o `?v=` de `index.html` juntos |
 | [firebase.json](firebase.json) / [firestore.rules](firestore.rules) | Hospedagem e regras de segurança |
 | [tools/make-icons.js](tools/make-icons.js) | Recorta `icons/icone.jpeg` e gera os ícones do app |
 | [tools/seed.js](tools/seed.js) | Cria `__seed.html` com dados de demonstração |

@@ -116,6 +116,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ck(await ev("EQUIPAMENTOS.indexOf('Sem equipamento') === -1 && EQUIPAMENTOS.indexOf('Peso corporal') >= 0"),
     '"Sem equipamento" virou "Peso corporal"');
 
+  console.log('\nversão dos arquivos:');
+  const raiz = require('path').join(__dirname, '..');
+  const casca = fs.readFileSync(raiz + '/index.html', 'utf8');
+  const sw = fs.readFileSync(raiz + '/sw.js', 'utf8');
+  const versao = sw.match(/VERSAO = '(\d+)'/)[1];
+  const pedidos = casca.match(/(?:css|js)\/[\w-]+\.(?:css|js)[^"]*/g);
+  ck(pedidos.every((u) => u.endsWith('?v=' + versao) && sw.includes("'./" + u.split('?')[0] + "?v=' + VERSAO")),
+    'index.html e sw.js pedem os mesmos arquivos, na mesma versão (' + versao + ')');
+
   console.log('\nbonequinhos:');
   const semDesenho = await ev("EXERCISES.map(function (e) { return e.id.slice(3); }).filter(function (k) { return !BONECOS[k]; }).join(', ')");
   ck(semDesenho === '', 'todo exercício do catálogo tem desenho' + (semDesenho ? ': faltam ' + semDesenho : ''));

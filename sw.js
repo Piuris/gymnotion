@@ -1,18 +1,20 @@
 /* GymNotion — cache offline */
-const CACHE = 'gymnotion-v52';
+/* Ao publicar, suba este número e o ?v= de index.html juntos. */
+const VERSAO = '53';
+const CACHE = 'gymnotion-v' + VERSAO;
 
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest?v=3',
-  './css/style.css',
-  './js/exercises.js',
-  './js/bonecos.js',
-  './js/firebase-config.js',
-  './js/store.js',
-  './js/cloud.js',
-  './js/ui.js',
-  './js/app.js',
+  './css/style.css?v=' + VERSAO,
+  './js/exercises.js?v=' + VERSAO,
+  './js/bonecos.js?v=' + VERSAO,
+  './js/firebase-config.js?v=' + VERSAO,
+  './js/store.js?v=' + VERSAO,
+  './js/cloud.js?v=' + VERSAO,
+  './js/ui.js?v=' + VERSAO,
+  './js/app.js?v=' + VERSAO,
   './icons/icon-180.png?v=3',
   './icons/icon-192.png?v=3',
   './icons/icon-512.webp?v=3',
@@ -46,14 +48,16 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-/* rede primeiro para o próprio app (pega atualizações), cache como reserva */
+/* Rede primeiro para o próprio app, cache como reserva. O `no-cache` obriga a
+   conferir com o servidor: o GitHub Pages deixa o navegador reaproveitar cada
+   arquivo por 10 minutos, e logo depois de publicar isso misturava versões. */
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   if (new URL(req.url).origin !== self.location.origin) return;
 
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
