@@ -109,7 +109,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   console.log('temas:');
   ck(await ev('TEMAS.length === 6'), 'seis temas disponíveis');
-  ck(await ev("S.settings.tema === 'ardosia'"), 'padrão é Ardósia');
+  ck(await ev("S.settings.tema === 'ardosia'"), 'padrão é o Escuro');
   ck(await ev("document.documentElement.dataset.tema === 'ardosia'"),
     'e ele marca o html, porque não é mais o tema base do CSS');
 
@@ -125,45 +125,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /* o acento do treino tem de sobreviver à troca de tema */
   await ev("S.settings.tema = 'claro'; aplicarTema('claro'); popToRoot(); irParaAba('hoje');");
   await sleep(400);
-  /* o botao flutuante saiu da academia; a chama da ofensiva usa o mesmo acento */
-  const acento = await ev("getComputedStyle(currentScreen().el.querySelector('.sec .eyebrow')).color");
+  const acento = await ev("getComputedStyle(currentScreen().el.querySelector('.tab.on')).color");
   const marcaRGB = await ev(`(function () {
     var c = corMarca().replace('#', '');
     return 'rgb(' + parseInt(c.slice(0,2),16) + ', ' + parseInt(c.slice(2,4),16) + ', ' + parseInt(c.slice(4,6),16) + ')';
   })()`);
   ck(acento === marcaRGB,
-    'fora do treino o detalhe leva a cor do app (veio ' + acento + ')');
-  /* um pastel sobre fundo branco sumiria: no tema claro a mesma cor escurece */
-  ck(await ev("corMarca() !== esquemaAtual().cor"),
-    'e no tema claro ela escurece, senão o pastel sumiria no branco');
-  ck(await ev("(function () { S.settings.tema = 'ardosia'; return corMarca() === esquemaAtual().cor; })()"),
-    'no escuro ela volta a ser o pastel escolhido');
-
-  /* O ajuste não é um "escurece tanto por cento": ele mede. Cor que já passa do
-     mínimo não é tocada, e cor escura demais para o fundo escuro é clareada —
-     o mesmo problema em sentidos opostos. */
-  ck(await ev("corLegivel('#F0B7C5', '#0A0C10') === '#F0B7C5'"),
-    'cor que já tem contraste de sobra atravessa o ajuste intocada');
-  const royal = await ev("corLegivel('#305CDE', '#0A0C10')");
-  ck(royal !== '#305CDE', 'um azul escuro demais para o fundo escuro é clareado (' + royal + ')');
-  ck(await ev(`contraste(corLegivel('#305CDE', '#0A0C10'), '#0A0C10') >= 4.5`),
-    'até passar do mínimo que a leitura pede');
-  ck(await ev("contraste(corLegivel('#F0B7C5', '#F2F2F7'), '#F2F2F7') >= 4.5"),
-    'e o mesmo vale para um pastel sobre fundo claro, no sentido contrário');
-  ck(await ev(`(function () {
-    return ESQUEMAS.every(function (e) {
-      return contraste(corLegivel(e.cor, '#0A0C10'), '#0A0C10') >= 4.5;
-    });
-  })()`), 'nenhum dos cinco esquemas fica ilegível no escuro');
+    'fora do treino o detalhe é neutro (veio ' + acento + ')');
+  ck(await ev("TEMAS.every(function (t) { return Math.abs(luminance(t.neutro) - luminance(t.amostra[0])) > 0.6; })"),
+    'e o neutro contrasta com o fundo em todos os temas');
   await ev("openWorkout(S.workouts[0].id, 'view')"); await sleep(500);
   const dentro = await ev("getComputedStyle(currentScreen().el.querySelector('.pill-btn')).backgroundColor");
   ck(dentro === 'rgb(160, 32, 240)',
     'dentro do treino a cor do treino manda, mesmo no tema claro (veio ' + dentro + ')');
   await ev('popScreen();'); await sleep(400);
   const fundoClaro = await ev('getComputedStyle(document.body).backgroundColor');
-  ck(fundoClaro === 'rgb(242, 242, 247)', 'tema claro aplica fundo claro (' + fundoClaro + ')');
+  ck(fundoClaro === 'rgb(246, 246, 244)', 'tema claro aplica fundo claro (' + fundoClaro + ')');
   const txtClaro = await ev('getComputedStyle(document.body).color');
-  ck(txtClaro === 'rgb(10, 10, 12)', 'tema claro escurece o texto (' + txtClaro + ')');
+  ck(txtClaro === 'rgb(17, 17, 17)', 'tema claro escurece o texto (' + txtClaro + ')');
   ck(await ev("getComputedStyle(document.documentElement).getPropertyValue('--fill-1').includes('0, 0, 0')"),
     'camadas neutras invertem no tema claro');
 

@@ -5,7 +5,7 @@ const path = require('path');
 const day = 86400000;
 const now = Date.parse('2026-08-24T21:00:00');
 
-/* mesmo slug usado em js/exercises.js, para as fotos casarem */
+/* mesmo slug usado em js/exercises.js, para os desenhos casarem */
 const slug = (s) => s.toLowerCase()
   .normalize('NFD').replace(new RegExp('[\u0300-\u036f]', 'g'), '')
   .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');

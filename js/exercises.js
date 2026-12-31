@@ -2,7 +2,8 @@
  *
  * Cada entrada é um MOVIMENTO, não uma combinação de movimento e aparelho.
  * "Supino Reto" é um só; barra, halteres, máquina e Smith são variações que o
- * usuário escolhe no seletor — e a foto acompanha a escolha.
+ * usuário escolhe no seletor. O desenho de cada movimento
+ * está em bonecos.js.
  *
  * O primeiro equipamento da lista é o padrão do movimento.
  */

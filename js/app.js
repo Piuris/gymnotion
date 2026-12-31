@@ -73,7 +73,7 @@ function montarLateral() {
   });
   lat.appendChild(lista);
 
-  /* No pé, a conta à esquerda e à direita a cor do app e o tema do fundo. */
+  /* No pé, a conta à esquerda e à direita o tema do fundo. */
   const email = (cloudConfigurado() && cloudLogado()) ? CLOUD.email : '';
   const pe = h(`<div class="lat-pe">
     <button class="lat-conta" data-act="conta">
@@ -83,80 +83,14 @@ function montarLateral() {
         <i>${esc(email || 'só neste aparelho')}</i>
       </span>
     </button>
-    <button class="lat-bolha" data-act="cor" title="Cor do app"></button>
     <button class="lat-icone" data-act="tema" title="Tema do fundo">${iconO('sol')}</button>
   </div>`);
-  pe.querySelector('.lat-bolha').style.background = corMarca();
   acts(pe, {
     conta: () => { haptic(); irParaAba('ajustes'); },
-    cor: () => { haptic(); escolherEsquema(); },
     tema: () => { haptic(); telaTemas(currentScreen()); },
   });
   lat.appendChild(pe);
   return lat;
-}
-
-/* ---------- a cor do app ----------
-
-   Troca na hora, com a folha aberta: escolher cor às cegas e só ver o
-   resultado depois de fechar é escolher duas vezes. */
-function escolherEsquema(screen) {
-  const antes = S.settings.esquema;
-
-  const box = h(`<div>
-    <h3>Cor do app</h3>
-    <p class="desc">Vale para todas as telas. A cor de cada treino continua sendo dele.</p>
-    <div class="esquemas"></div>
-    <div class="sheet-actions">
-      <button class="pill-btn grey" data-x="no">Desfazer</button>
-      <button class="pill-btn" data-x="yes">Pronto</button>
-    </div>
-  </div>`);
-
-  const grade = box.querySelector('.esquemas');
-  const pintar = () => {
-    grade.querySelectorAll('.esquema').forEach((b) => {
-      b.classList.toggle('on', b.dataset.e === S.settings.esquema);
-    });
-    setAccent(corMarca(), box);
-  };
-
-  ESQUEMAS.forEach((e) => {
-    const b = h(`<button class="esquema" data-e="${e.id}">
-      <span class="esquema-cor" style="background:${corLegivel(e.cor)}"></span>
-      <span class="esquema-txt"><b>${esc(e.nome)}</b><i>${esc(e.desc)}</i></span>
-    </button>`);
-    b.addEventListener('click', () => {
-      S.settings.esquema = e.id;
-      saveNow();
-      haptic();
-      aplicarEsquema();
-      pintar();
-      repintarTelas();
-    });
-    grade.appendChild(b);
-  });
-
-  const r = openSheet(box, { center: true });
-  r.sheet.classList.add('com-form');
-  pintar();
-
-  box.querySelector('[data-x="no"]').addEventListener('click', () => {
-    S.settings.esquema = antes;
-    saveNow();
-    aplicarEsquema();
-    repintarTelas();
-    r.close();
-  });
-  box.querySelector('[data-x="yes"]').addEventListener('click', r.close);
-}
-
-/* Redesenha o que já está montado: as telas pintam o acento na hora em que são
-   construídas, então trocar a cor só aparece depois de reconstruir. */
-function repintarTelas() {
-  const sc = currentScreen();
-  if (sc) sc.refresh();
-  atualizarLateral();
 }
 
 /* Redesenhar a lateral é barato e mantém o item aceso coerente com a tela. */
@@ -310,12 +244,6 @@ function blocoSemana(selecionado, screen) {
   const hojeTs = Date.now();
   const box = h('<div class="bloco semana"></div>');
   const week = h('<div class="week"></div>');
-  const doSel = sessionsOn(selecionado);
-  const planoSel = treinoDoDia(selecionado);
-  /* o disco do dia aberto usa a cor do treino dele, casando com o cartão */
-  setAccent(doSel.length ? doSel[0].color
-    : (planoSel.treino ? planoSel.treino.color : contextAccent()), week);
-
   const domingo = new Date(inicioDaSemana(selecionado));
   for (let i = 0; i < 7; i++) {
     const d = new Date(domingo); d.setDate(domingo.getDate() + i);
@@ -581,8 +509,7 @@ function telaPlanoSemana() {
   }, { name: 'plano' });
 }
 
-/* Os exercícios do treino como um roteiro: a bolha traz a foto do movimento e
-   o fio liga um ao outro, deixando claro que é uma sequência. */
+/* Os exercícios do treino na ordem, cada um com o seu bonequinho. */
 function linhaDoTempo(w, screen) {
   const box = h('<div class="linha-tempo"></div>');
   setAccent(w.color, box);
@@ -599,7 +526,7 @@ function linhaDoTempo(w, screen) {
     ].filter(Boolean).join(' × ');
     const carga = base.peso ? ' · ' + fmtWeight(base.peso) + ' kg' : '';
     const item = h(`<button class="lt-item">
-      <div class="lt-bolha">${exThumb(e.exId, e.grupo, e.equip)}</div>
+      <div class="lt-bolha">${exThumb(e.exId, e.grupo)}</div>
       <div class="lt-txt"><b>${esc(e.nome)}</b><span>${esc(detalhe + carga)}</span></div>
       <div class="lt-acao">${iconO('lapis')}</div>
     </button>`);
@@ -788,7 +715,7 @@ function renderEvolucao(el, screen) {
     lista.innerHTML = '';
     feitos.slice(0, n).forEach((x) => {
       const row = h(`<button class="ex-item">
-        ${exThumb(x.exId, x.grupo, x.equip, 'round')}
+        ${exThumb(x.exId, x.grupo, 'round')}
         <div class="name">${esc(x.nome)}<small>${esc(fmtDate(x.date))}</small></div>
         <div class="recorde">${x.peso ? fmtWeight(x.peso) + ' kg × ' + x.reps : x.reps + ' reps'}</div>
         ${icon('chev').replace('<svg', '<svg class="chev"')}
@@ -884,8 +811,6 @@ function renderAjustes(el, screen) {
       }), 'Usado só para estimar as calorias do treino'));
 
   scroll.appendChild(h('<div class="section-title">Aparência</div>'));
-  scroll.appendChild(row('Cor do app', esquemaAtual().nome, () => escolherEsquema(screen),
-    'A cor de cada treino continua sendo dele'));
   scroll.appendChild(row('Tema', temaAtual().nome, () => telaTemas(screen), temaAtual().desc));
 
   /* ---- nuvem ---- */
@@ -967,7 +892,7 @@ function iniciarAoAnotar(workoutId) {
   return true;
 }
 
-/* Troca só o aparelho: mesmo movimento, mesmas séries, e a foto acompanha.
+/* Troca só o aparelho: mesmo movimento, mesmas séries.
    É o caso de chegar na academia e a máquina do costume estar ocupada. */
 function trocarEquipamento(e, aoMudar) {
   const ex = findExercise(e.exId);
@@ -976,7 +901,7 @@ function trocarEquipamento(e, aoMudar) {
   let ov;
   opcoes.forEach((q) => {
     const b = h(`<button class="sheet-item">
-      ${exThumb(e.exId, e.grupo, q, 'round')}
+      ${exThumb(e.exId, e.grupo, 'round')}
       <span style="flex:1">${esc(q)}</span>
       ${q === e.equip ? icon('check').replace('<svg', '<svg style="fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"') : ''}
     </button>`);
@@ -1322,11 +1247,13 @@ function telaTemas(paiScreen) {
       </button>`);
       linha.addEventListener('click', () => {
         S.settings.tema = t.id;
-      S.settings.temaEscolhido = true;
+        S.settings.temaEscolhido = true;
         saveNow();
         aplicarTema(t.id);
+        setAccent(corMarca());
         haptic();
         screen.refresh();
+        atualizarLateral();
       });
       scroll.appendChild(linha);
     });
@@ -1667,9 +1594,8 @@ function workoutSpark(w) {
 
 function folderCard(w, screen, opts) {
   const o = opts || {};
-  const card = h(`<div class="folder${o.big ? ' big' : ''}" style="--fc:${w.color}">
+  const card = h(`<div class="folder${o.big ? ' big' : ''}">
     <div class="folder-body">
-      <div class="folder-strip"></div>
       <div class="folder-head">
         <b>${esc(w.name)}</b>
         ${o.noMenu ? '' : `<button class="kebab" data-act="menu">${icon('dots')}</button>`}
@@ -1827,7 +1753,7 @@ function openWorkout(workoutId, mode) {
         ${MODE === 'edit'
           ? `<button class="alca" data-alca>${icon('arrastar')}</button>`
           : `<button class="check${checkCls}" data-act="check">${icon('check')}</button>`}
-        ${exThumb(e.exId, e.grupo, e.equip, 'round')}
+        ${exThumb(e.exId, e.grupo, 'round')}
         <div class="name">${esc(e.nome)}<small>${esc([
           e.equip && e.equip !== 'Sem equipamento' ? e.equip : '',
           inSession && doneSets ? doneSets + ' de ' + e.sets.length + ' séries' : resumoSeries(e),
@@ -2107,7 +2033,7 @@ function openExercise(workoutId, uid, inSession) {
     const nav = h(`<div class="nav">
       <button class="icon-btn stroke" data-act="back">${icon('back')}</button>
       <div class="title${tituloEx.length > 22 ? ' long' : ''}">${esc(tituloEx)}</div>
-      ${exThumb(e.exId, e.grupo, e.equip, 'round')}
+      ${exThumb(e.exId, e.grupo, 'round')}
     </div>`);
     acts(nav, { back: () => popScreen() });
     el.appendChild(nav);
@@ -2404,7 +2330,7 @@ function openLibrary(workoutId, onDone, opts) {
       const sel = escolhas[ex.id] || (escolhas[ex.id] = { equip: ex.equip, sets: 3 });
       const row = h(`<div class="exrow">
         <div class="exrow-top">
-          ${exThumb(ex.id, ex.grupo, sel.equip)}
+          ${exThumb(ex.id, ex.grupo)}
           <div class="exrow-name"><b>${esc(ex.nome)}</b><span>${esc(ex.grupo)}</span></div>
           <button class="add-circle" data-act="add">+</button>
         </div>
@@ -2427,9 +2353,6 @@ function openLibrary(workoutId, onDone, opts) {
       on(row, 'select[data-f="equip"]', 'change', (ev) => {
         sel.equip = ev.target.value;
         row.querySelectorAll('.opt label')[0].textContent = sel.equip;
-        /* a foto acompanha o aparelho escolhido */
-        const antiga = row.querySelector('.thumb');
-        if (antiga) antiga.replaceWith(h(exThumb(ex.id, ex.grupo, sel.equip)));
       });
       on(row, 'select[data-f="sets"]', 'change', (ev) => {
         sel.sets = Number(ev.target.value);
@@ -2629,7 +2552,7 @@ function openSessionDetail(id) {
 
 function boot() {
   aplicarTema(S.settings.tema);
-  aplicarEsquema();
+  setAccent(corMarca());
   aplicarLateral();
   ajustarTravaTela();   /* treino retomado depois de fechar o app */
   replaceRoot(buildRoot, 'root');
@@ -2664,17 +2587,7 @@ function boot() {
   }, { passive: false });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').then(() => {
-      /* pede ao service worker que guarde as fotos depois que o app abriu,
-         para elas estarem disponíveis offline na academia */
-      navigator.serviceWorker.ready.then((reg) => {
-        if (!reg.active || typeof EX_IMG === 'undefined') return;
-        reg.active.postMessage({
-          tipo: 'guardar-fotos',
-          fotos: Array.from(EX_IMG, (slug) => 'img/' + slug + '.webp'),
-        });
-      });
-    }).catch(() => { });
+    navigator.serviceWorker.register('sw.js').catch(() => { });
   }
 }
 

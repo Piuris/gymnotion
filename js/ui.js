@@ -56,25 +56,12 @@ const icon = (k) => I[k] || '';
 
 /* ---------- miniatura do exercício ---------- */
 
-/* Foto do exercício quando existe (img/<slug>.webp), senão o ícone do grupo
-   muscular. O slug é o id do exercício sem o prefixo "ex_"; exercícios criados
-   por você (prefixo "my_") não têm foto e caem no ícone. */
-/* Procura a foto da variação escolhida (movimento__equipamento); sem ela, cai
-   na foto do movimento; sem nenhuma, no ícone do grupo muscular. */
-function fotoDe(exId, equip) {
-  if (typeof EX_IMG === 'undefined') return null;
+/* O bonequinho do movimento (js/bonecos.js), ou o ícone do grupo muscular para
+   exercícios criados por você (prefixo "my_"), que não têm desenho. */
+function exThumb(exId, grupo, classe) {
   const slug = String(exId || '').replace(/^ex_/, '');
-  if (equip) {
-    const variante = slug + '__' + slugify(equip);
-    if (EX_IMG.has(variante)) return variante;
-  }
-  return EX_IMG.has(slug) ? slug : null;
-}
-
-function exThumb(exId, grupo, equip, classe) {
-  const foto = fotoDe(exId, equip);
-  const dentro = foto
-    ? `<img src="img/${foto}.webp" alt="" loading="lazy" decoding="async"/>`
+  const dentro = Object.prototype.hasOwnProperty.call(BONECOS, slug)
+    ? bonecoSvg(slug)
     : svgFill(ICONS[grupoIcon(grupo)] || ICONS.halter);
   return `<div class="thumb${classe ? ' ' + classe : ''}">${dentro}</div>`;
 }
@@ -95,51 +82,13 @@ function luminance(hex) {
 }
 
 /* aplica a cor do treino em toda a interface */
-/* ---------- a cor do app precisa ser legível em qualquer fundo ----------
-
-   Um pastel sobre fundo claro some; um azul royal sobre quase preto fica
-   abaixo do contraste mínimo para texto (3,5 contra os 4,5 que a leitura
-   pede). São o mesmo problema em sentidos opostos, e antes só um deles era
-   tratado — com um "escurece 52%" chutado, que salvava o pastel no branco e
-   afundava qualquer cor que já fosse escura.
-
-   Agora o ajuste é **medido**: a cor é puxada para o branco (fundo escuro) ou
-   para o preto (fundo claro) de 4% em 4% até passar de 4,5:1 contra o fundo do
-   tema. Cor que já passa não é tocada — e é por isso que os pastéis continuam
-   exatamente como foram escolhidos. */
-
-function contraste(a, b) {
-  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-}
-
-function misturar(hex, alvo, f) {
-  const a = hexToRgb(hex);
-  const b = hexToRgb(alvo);
-  const p = (i) => Math.round(a[i] + (b[i] - a[i]) * f).toString(16).padStart(2, '0');
-  return '#' + p(0) + p(1) + p(2);
-}
-
-const CONTRASTE_MIN = 4.5;
-
-function corLegivel(hex, fundo) {
-  const base = fundo || temaAtual().amostra[0];
-  const puxa = luminance(base) < 0.2 ? '#FFFFFF' : '#000000';
-  let f = 0;
-  let saida = hex;
-  while (contraste(saida, base) < CONTRASTE_MIN && f < 0.9) {
-    f += 0.04;
-    saida = misturar(hex, puxa, f);
-  }
-  return saida;
-}
-
-const corDoTema = (hex) => corLegivel(hex);
-
 function setAccent(hex, target) {
   const el = target || document.documentElement;
   const [r, g, b] = hexToRgb(hex || '#FF5A1E');
   el.style.setProperty('--accent', hex);
+  /* fora do treino o acento é o próprio branco do corpo: o aparelho do
+     bonequinho vai para o cinza, senão os dois virariam uma mancha só */
+  el.style.setProperty('--aparelho', hex === corMarca() ? 'var(--txt-3)' : hex);
   el.style.setProperty('--accent-r', r);
   el.style.setProperty('--accent-g', g);
   el.style.setProperty('--accent-b', b);
@@ -162,18 +111,9 @@ function aplicarTema(id) {
 
 const temaAtual = () => TEMAS.find((x) => x.id === S.settings.tema) || TEMAS[0];
 
-/* O acento do documento é a cor de marca. Cada tela ainda chama `setAccent` no
-   próprio elemento — com a cor do treino, quando é o caso —, mas o que não
-   pertence a treino nenhum herda daqui. */
-function aplicarEsquema() {
-  setAccent(corMarca());
-}
-
-/* Cor dos detalhes fora do treino. Era o branco do tema, para a cor colorida
-   significar sempre "isto pertence a um treino". Agora é a cor de marca: o app
-   tem uma cor, e o que identifica um treino é ele ter uma **própria**, diferente
-   dela — o contraste continua existindo, só deixou de ser branco contra colorido
-   para ser marca contra a cor do treino. */
+/* O acento do documento é o neutro do tema. Cada tela ainda chama `setAccent` no
+   próprio elemento, com a cor do treino quando é o caso; o que não pertence a
+   treino nenhum herda daqui. */
 function contextAccent() {
   return corMarca();
 }
@@ -430,7 +370,7 @@ function secao(sobrancelha, titulo) {
   </div>`;
 }
 
-/* Cartão-herói: o número que importa naquela tela, pintado com a cor do item
+/* Cartão-herói: o número que importa naquela tela; a cor do item fica no botão
    que o gerou — é a mesma regra de sempre, agora ocupando o topo. Os anéis do
    canto são decoração desenhada com a própria cor do texto, então acompanham
    o contraste em vez de precisarem de um tom fixo. */
@@ -440,10 +380,6 @@ function heroi(dados) {
      mesmo corpo quebra em três linhas e engole o cartão. */
   const longo = String(d.titulo || '').length > 15 ? ' longo' : '';
   return `<div class="hero${d.classe ? ' ' + d.classe : ''}">
-    <svg class="hero-aneis" viewBox="0 0 300 300" aria-hidden="true">
-      <circle cx="200" cy="150" r="66"/><circle cx="200" cy="150" r="104"/>
-      <circle cx="200" cy="150" r="142"/><circle cx="200" cy="150" r="180"/>
-    </svg>
     <div class="hero-topo">
       <div class="hero-eyebrow">${esc(d.sobrancelha || '')}</div>
       <div class="hero-titulo${longo}">${esc(d.titulo || '')}</div>

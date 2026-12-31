@@ -143,10 +143,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   })()`);
 
   /* As folhas que o app abre de verdade: uma com campo de texto, que chama o
-     teclado, e uma alta, com lista dentro. */
+     teclado, e a de confirmação. */
   const FOLHAS = [
     ['texto', "promptSheet('Peso corporal (kg)', '75', '75', function () {});"],
-    ['cor-do-app', 'escolherEsquema(currentScreen());'],
+    ['confirmacao', "confirmSheet('Apagar?', 'Os registros já salvos no histórico continuam lá.', 'Apagar', function () {});"],
   ];
 
   for (const [nome, abrir] of FOLHAS) {
